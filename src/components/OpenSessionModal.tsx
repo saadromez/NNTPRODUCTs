@@ -3,11 +3,18 @@ import { DollarSign, X } from 'lucide-react';
 
 export default function OpenSessionModal({ onOpenSession, onClose }: any) {
   const [openingCash, setOpeningCash] = useState('');
+  const [submitting, setSubmitting] = useState(false);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (submitting) return;
     if (Number(openingCash) < 0) return alert('Enter a valid amount');
-    onOpenSession(Number(openingCash));
+    setSubmitting(true);
+    try {
+      await onOpenSession(Number(openingCash));
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
@@ -37,11 +44,16 @@ export default function OpenSessionModal({ onOpenSession, onClose }: any) {
                 onChange={e => setOpeningCash(e.target.value)} 
                 required 
                 autoFocus 
+                disabled={submitting}
               />
             </div>
           </div>
-          <button type="submit" className="w-full px-6 py-4 rounded-xl font-black text-white bg-brand-primary hover:bg-brand-secondary shadow-lg shadow-brand-primary/30 transition-transform hover:scale-[1.02]">
-            Open Session
+          <button
+            type="submit"
+            disabled={submitting}
+            className="w-full px-6 py-4 rounded-xl font-black text-white bg-brand-primary hover:bg-brand-secondary disabled:opacity-60 shadow-lg shadow-brand-primary/30 transition-transform hover:scale-[1.02]"
+          >
+            {submitting ? 'Opening Session...' : 'Open Session'}
           </button>
         </form>
       </div>

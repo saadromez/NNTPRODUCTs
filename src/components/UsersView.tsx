@@ -44,6 +44,7 @@ export default function UsersView({ currentUser }: any) {
     { key: 'Edit Invoices', label: 'Edit Invoices', desc: 'Modify invoice details (Supervisor/Admin)' },
     { key: 'Delete Invoice', label: 'Void / Delete Bill', desc: 'Cancel and delete processed invoices (Authorized Users)' },
     { key: 'Void Cart', label: 'Void Cart / Last Item', desc: 'Approve clearing cart or removing the last item on POS' },
+    { key: 'View Shift Data', label: 'View Shift Data', desc: 'Allow Supervisor/User to view expected cash, variance, and shift data' },
     { key: 'Refunds', label: 'Issue Refunds', desc: 'Authorize return and exchange transactions' },
     { key: 'Discounts', label: 'Manual Bill Discount', desc: 'Apply custom price reductions on cart' },
     { key: 'Inventory', label: 'Inventory & Stock', desc: 'Products, catalog, and stock adjustments' },

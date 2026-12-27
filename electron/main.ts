@@ -3289,83 +3289,116 @@ ipcMain.handle('get-all-sessions', async (_, filter?: { startDate?: string; endD
   }));
 })
 
+let isOpeningSession = false;
+
 ipcMain.handle('delete-session', async (_, id) => {
-  const sess = db.prepare('SELECT remote_id FROM sessions WHERE id = ?').get(id) as any;
-  db.transaction(() => {
-    db.prepare('DELETE FROM session_transactions WHERE session_id = ?').run(id);
-    db.prepare('DELETE FROM sessions WHERE id = ?').run(id);
-  })();
-  const remoteId = sess?.remote_id || `SH-BR-MAIN-TERM-01-${id}`;
-  try {
-    const pool = getRemotePool();
-    await pool.query('DELETE FROM novafreshmart_terminal_shifts WHERE id = ?', [remoteId]);
-    await pool.query('INSERT INTO novafreshmart_deleted_records (table_name, record_id) VALUES (?, ?)', ['sessions', remoteId]);
-  } catch (e) {}
-  return { success: true };
-})
+  const idStr = String(id ?? '').trim();
+  if (!idStr) return { success: false, error: 'Missing session ID' };
 
-ipcMain.handle('open-session', async (_, payload) => {
-  const openingCash = typeof payload === 'object' ? payload.openingCash : payload;
-  const username = typeof payload === 'object' ? payload.username : null;
-  const config = getTerminalConfig(db);
-  const branchId = config.current_branch_id || 'BR-MAIN';
-  const terminalId = (typeof payload === 'object' && payload.terminalId) || config.current_terminal_id || 'TERM-01';
-  const nowStr = getSriLankaNowString();
+  const sess = db.prepare('SELECT id, remote_id, branch_id, terminal_id FROM sessions WHERE id = ? OR remote_id = ? LIMIT 1').get(id, idStr) as any;
+  if (sess) {
+    db.transaction(() => {
+      db.prepare('DELETE FROM session_transactions WHERE session_id = ?').run(sess.id);
+      db.prepare('DELETE FROM sessions WHERE id = ?').run(sess.id);
+    })();
+  } else {
+    try { db.prepare('DELETE FROM session_transactions WHERE session_id = ?').run(id); } catch (_) {}
+    try { db.prepare('DELETE FROM sessions WHERE id = ? OR remote_id = ?').run(id, idStr); } catch (_) {}
+  }
 
-  // Cleanly close any old orphan sessions on this terminal so a fresh day session can always open
-  db.prepare(`
-    UPDATE sessions 
-    SET status = 'CLOSED', closed_at = COALESCE(closed_at, ?), synced = 0 
-    WHERE terminal_id = ? AND (status = 'OPEN' OR status = 'open')
-  `).run(nowStr, terminalId);
-
-  try {
-    const isOnline = await checkRemoteConnection();
-    if (isOnline) {
-      const pool = getRemotePool();
-      await pool.query(`
-        UPDATE novafreshmart_terminal_shifts 
-        SET status = 'closed', closed_at = COALESCE(closed_at, ?) 
-        WHERE terminal_id = ? AND (status = 'open' OR status = 'OPEN')
-      `, [nowStr, terminalId]);
-    }
-  } catch (_) {}
-
-  const stmt = db.prepare("INSERT INTO sessions (opening_cash, branch_id, terminal_id, username, status, synced, opened_at) VALUES (?, ?, ?, ?, 'OPEN', 0, ?)");
-  const res = stmt.run(Number(openingCash || 0), branchId, terminalId, username || 'Cashier', nowStr);
-  const newSessionId = res.lastInsertRowid;
-  const shiftRemoteId = `SH-${branchId}-${terminalId}-${newSessionId}`;
-
+  const branchId = sess?.branch_id || 'BR-MAIN';
+  const terminalId = sess?.terminal_id || 'TERM-01';
+  const remoteId = sess?.remote_id || (idStr.startsWith('SH-') ? idStr : `SH-${branchId}-${terminalId}-${idStr}`);
   try {
     const isOnline = await checkRemoteConnection(2000);
     if (isOnline) {
       const pool = getRemotePool();
-      await pool.query(`
-        INSERT INTO novafreshmart_terminal_shifts (
-          id, branch_id, terminal_id, username, opened_at,
-          opening_cash, expected_cash, closing_cash,
-          cash_sales, card_sales, other_sales, total_sales,
-          total_refunds, cash_in, cash_out, discrepancy, status
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, 0, 0, 0, 0, 0, 0, 0, 0, 0, 'open')
-        ON DUPLICATE KEY UPDATE
-          status = 'open',
-          closed_at = NULL,
-          synced_at = CURRENT_TIMESTAMP
-      `, [
-        shiftRemoteId,
-        branchId,
-        terminalId,
-        username || 'Cashier',
-        nowStr,
-        Number(openingCash || 0),
-        Number(openingCash || 0)
-      ]);
-      db.prepare('UPDATE sessions SET synced = 1, remote_id = ? WHERE id = ?').run(shiftRemoteId, newSessionId);
+      await pool.query('DELETE FROM novafreshmart_terminal_shifts WHERE id = ? OR id = ?', [remoteId, idStr]);
+      await pool.query('INSERT INTO novafreshmart_deleted_records (table_name, record_id) VALUES (?, ?)', ['sessions', remoteId]).catch(() => {});
     }
-  } catch (_) {}
+  } catch (e: any) {
+    console.warn('[delete-session] remote delete warning:', e?.message);
+  }
 
-  setTimeout(() => runFullSync(db), 500);
-  return { success: true, id: newSessionId };
+  BrowserWindow.getAllWindows().forEach(w => {
+    if (!w.isDestroyed()) w.webContents.send('sync-data-updated');
+  });
+  return { success: true };
+})
+
+ipcMain.handle('open-session', async (_, payload) => {
+  if (isOpeningSession) {
+    throw new Error('A session is already being opened. Please wait a moment.');
+  }
+  isOpeningSession = true;
+  try {
+    const openingCash = typeof payload === 'object' ? payload.openingCash : payload;
+    const username = typeof payload === 'object' ? payload.username : null;
+    const config = getTerminalConfig(db);
+    const branchId = config.current_branch_id || 'BR-MAIN';
+    const terminalId = (typeof payload === 'object' && payload.terminalId) || config.current_terminal_id || 'TERM-01';
+    const nowStr = getSriLankaNowString();
+
+    // Atomically close any old orphan sessions and create the new session in SQLite first
+    // so rapid double-clicks cannot create duplicate OPEN sessions.
+    const newSessionId = db.transaction(() => {
+      db.prepare(`
+        UPDATE sessions 
+        SET status = 'CLOSED', closed_at = COALESCE(closed_at, ?), synced = 0 
+        WHERE terminal_id = ? AND (status = 'OPEN' OR status = 'open')
+      `).run(nowStr, terminalId);
+
+      const stmt = db.prepare("INSERT INTO sessions (opening_cash, branch_id, terminal_id, username, status, synced, opened_at) VALUES (?, ?, ?, ?, 'OPEN', 0, ?)");
+      const res = stmt.run(Number(openingCash || 0), branchId, terminalId, username || 'Cashier', nowStr);
+      return res.lastInsertRowid;
+    })();
+
+    const shiftRemoteId = `SH-${branchId}-${terminalId}-${newSessionId}`;
+
+    try {
+      const isOnline = await checkRemoteConnection(2500);
+      if (isOnline) {
+        const pool = getRemotePool();
+        await pool.query(`
+          UPDATE novafreshmart_terminal_shifts 
+          SET status = 'closed', closed_at = COALESCE(closed_at, ?) 
+          WHERE terminal_id = ? AND (status = 'open' OR status = 'OPEN')
+        `, [nowStr, terminalId]);
+
+        await pool.query(`
+          INSERT INTO novafreshmart_terminal_shifts (
+            id, branch_id, terminal_id, username, opened_at,
+            opening_cash, expected_cash, closing_cash,
+            cash_sales, card_sales, other_sales, total_sales,
+            total_refunds, cash_in, cash_out, discrepancy, status
+          ) VALUES (?, ?, ?, ?, ?, ?, ?, 0, 0, 0, 0, 0, 0, 0, 0, 0, 'open')
+          ON DUPLICATE KEY UPDATE
+            status = 'open',
+            closed_at = NULL,
+            synced_at = CURRENT_TIMESTAMP
+        `, [
+          shiftRemoteId,
+          branchId,
+          terminalId,
+          username || 'Cashier',
+          nowStr,
+          Number(openingCash || 0),
+          Number(openingCash || 0)
+        ]);
+        db.prepare('UPDATE sessions SET synced = 1, remote_id = ? WHERE id = ?').run(shiftRemoteId, newSessionId);
+      }
+    } catch (remErr: any) {
+      console.warn('[open-session] remote sync warning:', remErr?.message);
+    }
+
+    BrowserWindow.getAllWindows().forEach(w => {
+      if (!w.isDestroyed()) w.webContents.send('sync-data-updated');
+    });
+    setTimeout(() => runFullSync(db), 500);
+    return { success: true, id: newSessionId };
+  } finally {
+    isOpeningSession = false;
+  }
 });
 
 ipcMain.handle('close-session', async (_, { sessionId, actualCash, expectedCash, totalSales, cashSales, cardSales, otherSales, totalRefunds, cashIn, cashOut }: any = {}) => {
@@ -3377,24 +3410,25 @@ ipcMain.handle('close-session', async (_, { sessionId, actualCash, expectedCash,
     const branchId = config.current_branch_id || 'BR-MAIN';
     const terminalId = config.current_terminal_id || 'TERM-01';
     const closedAt = getSriLankaNowString();
+    const sessionIdStr = String(sessionId ?? '');
 
     const targetSess: any = db.prepare(`
       SELECT *
       FROM sessions
-      WHERE id = ? OR (terminal_id = ? AND LOWER(status) = 'open')
+      WHERE id = ? OR remote_id = ? OR (terminal_id = ? AND LOWER(status) = 'open')
       ORDER BY id DESC LIMIT 1
-    `).get(sessionId, terminalId);
+    `).get(sessionId, sessionIdStr, terminalId);
 
     const targetTerm = targetSess?.terminal_id || terminalId;
     const targetBranch = targetSess?.branch_id || branchId;
-    const targetRemoteId = targetSess?.remote_id || `SH-${targetBranch}-${targetTerm}-${targetSess?.id || sessionId}`;
+    const targetRemoteId = targetSess?.remote_id || (sessionIdStr.startsWith('SH-') ? sessionIdStr : `SH-${targetBranch}-${targetTerm}-${targetSess?.id || sessionId}`);
 
     const stmt = db.prepare(`
       UPDATE sessions 
       SET status = 'CLOSED', closed_at = ?, actual_cash = ?, expected_cash = ?,
           total_sales = ?, cash_sales = ?, card_sales = ?, other_sales = ?,
           total_refunds = ?, cash_in = ?, cash_out = ?, discrepancy = ?, synced = 0
-      WHERE id = ? OR (terminal_id = ? AND LOWER(status) = 'open')
+      WHERE id = ? OR remote_id = ? OR (terminal_id = ? AND LOWER(status) = 'open')
     `);
     stmt.run(
       closedAt,
@@ -3409,6 +3443,7 @@ ipcMain.handle('close-session', async (_, { sessionId, actualCash, expectedCash,
       Number(cashOut || 0),
       discrepancy,
       sessionId,
+      sessionIdStr,
       targetTerm
     );
 
@@ -3431,7 +3466,7 @@ ipcMain.handle('close-session', async (_, { sessionId, actualCash, expectedCash,
           actual, expected, Number(cashSales || 0),
           Number(cardSales || 0), Number(otherSales || 0), Number(totalSales || 0),
           Number(cashIn || 0), Number(cashOut || 0), discrepancy,
-          String(sessionId), targetRemoteId, `SH-${targetBranch}-${targetTerm}-${sessionId}`,
+          sessionIdStr, targetRemoteId, `SH-${targetBranch}-${targetTerm}-${sessionId}`,
           targetTerm
         ]);
         if (updRes && Number(updRes.affectedRows || 0) > 0) {
@@ -3515,7 +3550,7 @@ ipcMain.handle('force-reset-terminal-session', async (_, customTerminalId) => {
   `).run(nowCloseStr, terminalId);
 
   try {
-    const isOnline = await checkRemoteConnection();
+    const isOnline = await checkRemoteConnection(2500);
     if (isOnline) {
       const pool = getRemotePool();
       const [updReset]: any = await pool.query(`
@@ -3561,6 +3596,9 @@ ipcMain.handle('force-reset-terminal-session', async (_, customTerminalId) => {
     }
   } catch (_) {}
 
+  BrowserWindow.getAllWindows().forEach(w => {
+    if (!w.isDestroyed()) w.webContents.send('sync-data-updated');
+  });
   setTimeout(() => runFullSync(db), 500);
   return { success: true };
 });

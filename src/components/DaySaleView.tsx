@@ -28,7 +28,21 @@ const parseSqliteUtc = (dStr: any): Date => {
 
 export default function DaySaleView({ session, invoices = [], loadSession, loadInvoices, currentUser, initialTab = 'current' }: any) {
   const role = (currentUser?.role || '').toLowerCase();
-  const isAdmin = role === 'admin' || role === 'manager' || role === 'supervisor';
+  const userPerms: string[] = React.useMemo(() => {
+    const raw = currentUser?.permissions;
+    if (Array.isArray(raw)) return raw;
+    if (typeof raw === 'string') {
+      try {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) return parsed;
+      } catch {
+        return raw.split(',').map((s: string) => s.trim()).filter(Boolean);
+      }
+    }
+    return [];
+  }, [currentUser?.permissions]);
+  const hasShiftDataPerm = userPerms.some((p: string) => ['view shift data', 'view_shift_data', 'shift data', 'shifts', 'all'].includes(String(p || '').trim().toLowerCase()));
+  const isAdmin = role === 'admin' || role === 'manager' || hasShiftDataPerm;
   const [currentBranchId, setCurrentBranchId] = useState<string>('BR-MAIN');
   const [activeSession, setActiveSession] = useState<any>(session);
   const [openingCash, setOpeningCash] = useState('');

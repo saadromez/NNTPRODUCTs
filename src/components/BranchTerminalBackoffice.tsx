@@ -1196,12 +1196,32 @@ export default function BranchTerminalBackoffice({ currentUser }: any) {
                                 </span>
                               </td>
                               <td className="p-4 text-center">
-                                <button
-                                  onClick={() => handleOpenShiftDetails(s)}
-                                  className="px-2.5 py-1 bg-emerald-50 hover:bg-emerald-600 text-emerald-700 hover:text-white border border-emerald-200 rounded-lg text-xs font-bold transition-all cursor-pointer inline-flex items-center gap-1 shadow-2xs"
-                                >
-                                  <Eye size={12} /> View Details
-                                </button>
+                                <div className="inline-flex items-center gap-1.5">
+                                  <button
+                                    onClick={() => handleOpenShiftDetails(s)}
+                                    className="px-2.5 py-1 bg-emerald-50 hover:bg-emerald-600 text-emerald-700 hover:text-white border border-emerald-200 rounded-lg text-xs font-bold transition-all cursor-pointer inline-flex items-center gap-1 shadow-2xs"
+                                  >
+                                    <Eye size={12} /> View Details
+                                  </button>
+                                  {isAdmin && (
+                                    <button
+                                      onClick={async () => {
+                                        if (!confirm(`Delete Shift #${s.id} (${s.username || 'Cashier'})? This removes the duplicate/wrong shift record from this PC and the cloud.`)) return;
+                                        try {
+                                          // @ts-ignore
+                                          await window.db.invoke('delete-session', s.remote_id || s.id);
+                                          await loadData();
+                                        } catch (err: any) {
+                                          alert('Failed to delete shift: ' + (err?.message || err));
+                                        }
+                                      }}
+                                      className="p-1.5 bg-rose-50 hover:bg-rose-600 text-rose-600 hover:text-white border border-rose-200 rounded-lg transition-all cursor-pointer"
+                                      title="Delete Shift (Admin Only)"
+                                    >
+                                      <Trash2 size={12} />
+                                    </button>
+                                  )}
+                                </div>
                               </td>
                             </tr>
                           );

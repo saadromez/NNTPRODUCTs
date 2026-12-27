@@ -280,7 +280,7 @@ function App() {
   const canAccessVouchers = isAdmin || isManager || userPerms.includes('Settings') || userPerms.includes('Vouchers');
   const canAccessPromotions = isAdmin || isManager || userPerms.includes('Settings') || userPerms.includes('Promotions');
 
-  const canAccessBranches = isAdmin || isManager || userPerms.includes('Settings') || userPerms.includes('Branches');
+  const canAccessBranches = isAdmin || isManager || userPerms.includes('Settings') || userPerms.includes('Branches') || userPerms.includes('View Shift Data');
   const canAccessBackupHub = isAdmin || isManager || userPerms.includes('Settings') || userPerms.includes('Backup Hub');
 
   const canAccessReports = isAdmin || isManager || userPerms.includes('Reports');
