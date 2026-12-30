@@ -3,9 +3,10 @@ import {
   Settings, Save, Printer, Monitor, ShieldCheck, Database, CheckCircle, AlertCircle, 
   DoorOpen, Play, RefreshCw, Award, Coins, Trash2, AlertTriangle, RotateCcw, 
   Lock, CloudLightning, Layers, Users, Truck, Ticket, FileText, Check, X, ShieldAlert,
-  Download, ArrowDownCircle, PackageCheck, Copy, Terminal
+  Download, ArrowDownCircle, PackageCheck, Copy, Terminal, Image
 } from 'lucide-react';
 import { syncAgentPrinter, getAgentPrinters, isAgentRunning, openCashDrawerViaAgent } from '../lib/printAgent';
+import { LOGIN_BACKGROUNDS, LOGIN_BG_STORAGE_KEY } from '../utils/loginBackgrounds';
 
 export default function SettingsView() {
   const [settings, setSettings] = useState<any>({
@@ -22,7 +23,10 @@ export default function SettingsView() {
     loyalty_enabled: true,
     loyalty_points_per_100: 1,
     loyalty_point_value_rs: 1.0,
-    loyalty_min_redeem_points: 10
+    loyalty_min_redeem_points: 10,
+    login_background: (() => {
+      try { return localStorage.getItem(LOGIN_BG_STORAGE_KEY) || 'bg1'; } catch { return 'bg1'; }
+    })()
   });
   const [availablePrinters, setAvailablePrinters] = useState<string[]>([]);
   const [agentOnline, setAgentOnline] = useState<boolean>(false);
@@ -160,6 +164,9 @@ export default function SettingsView() {
     // @ts-ignore
     await window.db.invoke('save-settings', settings);
     localStorage.setItem('escpos_enabled', settings.escposEnabled ?? 'true');
+    if (settings.login_background) {
+      localStorage.setItem(LOGIN_BG_STORAGE_KEY, settings.login_background);
+    }
 
     try {
       await syncAgentPrinter(
@@ -547,6 +554,53 @@ export default function SettingsView() {
               </div>
             </div>
           </div>
+
+          <div className="p-6 border border-gray-200 rounded-2xl bg-white shadow-sm">
+            <h3 className="font-bold text-brand-dark text-lg mb-1 flex items-center">
+              <Image size={20} className="mr-2 text-brand-primary" /> Login Page Background
+            </h3>
+            <p className="text-xs text-gray-500 mb-4">
+              Choose which NNT Products wallpaper appears on the login screen. Selection saves automatically.
+            </p>
+            <div className="grid grid-cols-3 gap-3">
+              {LOGIN_BACKGROUNDS.map(bg => {
+                const isSelected = (settings.login_background || 'bg1') === bg.id;
+                return (
+                  <button
+                    key={bg.id}
+                    type="button"
+                    onClick={async () => {
+                      setSettings((prev: any) => ({ ...prev, login_background: bg.id }));
+                      try { localStorage.setItem(LOGIN_BG_STORAGE_KEY, bg.id); } catch {}
+                      try {
+                        // @ts-ignore
+                        await window.db?.invoke?.('save-settings', { login_background: bg.id });
+                      } catch {}
+                    }}
+                    className={`group relative rounded-xl overflow-hidden border-2 text-left transition-all cursor-pointer ${
+                      isSelected
+                        ? 'border-brand-primary ring-2 ring-brand-primary/30 shadow-md'
+                        : 'border-gray-200 hover:border-brand-primary/60'
+                    }`}
+                  >
+                    <div className="aspect-video w-full overflow-hidden bg-gray-100 relative">
+                      <img src={bg.src} alt={bg.label} className="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-300" />
+                      {isSelected && (
+                        <div className="absolute top-1.5 right-1.5 w-5 h-5 rounded-full bg-brand-primary text-white flex items-center justify-center shadow">
+                          <Check size={12} strokeWidth={3} />
+                        </div>
+                      )}
+                    </div>
+                    <div className="p-2 bg-white">
+                      <p className="text-[11px] font-black text-brand-dark leading-tight">{bg.label}</p>
+                      <p className="text-[9px] text-gray-500 leading-tight mt-0.5 truncate">{bg.description}</p>
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
           <div className="p-6 border border-gray-200 rounded-2xl bg-white shadow-sm">
             <div className="flex justify-between items-center mb-4">
               <h3 className="font-bold text-brand-dark text-lg flex items-center"><Printer size={20} className="mr-2 text-brand-primary"/> Peripherals</h3>

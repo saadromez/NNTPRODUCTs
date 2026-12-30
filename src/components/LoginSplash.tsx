@@ -5,16 +5,37 @@ import {
 } from 'lucide-react';
 import lunaLogo from '../assets/lunapos-logo.png';
 import nntLogo from '../assets/nnt-products-logo.png';
-import nntLoginBg from '../assets/nnt-login-bg.jpg';
+import { getLoginBackground, LOGIN_BG_STORAGE_KEY } from '../utils/loginBackgrounds';
 import { isBranchAllowed } from '../utils/branchAccess';
 
 export default function LoginSplash({ onLoginSuccess, deviceMode = 'pos' }: { onLoginSuccess: (user: any) => void; deviceMode?: string }) {
   const [splashStage, setSplashStage] = useState<'luna' | 'client' | 'login'>('luna');
+  const [selectedBgId, setSelectedBgId] = useState<string>(() => {
+    try {
+      return localStorage.getItem(LOGIN_BG_STORAGE_KEY) || 'bg1';
+    } catch {
+      return 'bg1';
+    }
+  });
+  const activeBg = getLoginBackground(selectedBgId);
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
   const [isLoading, setIsLoading] = useState(false);
+
+  // Sync login background preference from DB settings
+  useEffect(() => {
+    try {
+      // @ts-ignore
+      window.db?.getSettings?.().then((s: any) => {
+        if (s?.login_background) {
+          setSelectedBgId(s.login_background);
+          try { localStorage.setItem(LOGIN_BG_STORAGE_KEY, s.login_background); } catch {}
+        }
+      }).catch(() => {});
+    } catch {}
+  }, []);
 
   // Timed opening splash sequence: LunaPOS -> NNT Products -> Login
   useEffect(() => {
@@ -283,7 +304,7 @@ export default function LoginSplash({ onLoginSuccess, deviceMode = 'pos' }: { on
     >
       {/* ── STAGE 3 FULL-BLEED BACKGROUND IMAGE (NNT Products) ── */}
       <img
-        src={nntLoginBg}
+        src={activeBg.src}
         alt=""
         draggable={false}
         className={`absolute inset-0 w-full h-full object-cover object-right select-none pointer-events-none transition-all duration-1000 ease-out ${
@@ -296,7 +317,9 @@ export default function LoginSplash({ onLoginSuccess, deviceMode = 'pos' }: { on
           splashStage === 'login' ? 'opacity-100' : 'opacity-0'
         }`}
         style={{
-          background: 'linear-gradient(90deg, rgba(248,252,246,0.92) 0%, rgba(248,252,246,0.72) 34%, rgba(248,252,246,0.08) 58%, rgba(248,252,246,0) 100%)'
+          background: activeBg.isDark
+            ? 'linear-gradient(90deg, rgba(10,32,21,0.72) 0%, rgba(10,32,21,0.38) 34%, rgba(10,32,21,0.05) 58%, rgba(10,32,21,0) 100%)'
+            : 'linear-gradient(90deg, rgba(248,252,246,0.92) 0%, rgba(248,252,246,0.72) 34%, rgba(248,252,246,0.08) 58%, rgba(248,252,246,0) 100%)'
         }}
       />
 
@@ -381,10 +404,10 @@ export default function LoginSplash({ onLoginSuccess, deviceMode = 'pos' }: { on
               <img src={nntLogo} alt="NNT Products Logo" className="w-full h-full object-contain" />
             </div>
             <div>
-              <h1 className="text-2xl font-black text-[#1E251B] tracking-tight leading-tight">
-                NNT <span className="text-brand-primary">Products</span>
+              <h1 className={`text-2xl font-black tracking-tight leading-tight ${activeBg.isDark ? 'text-white drop-shadow-sm' : 'text-[#1E251B]'}`}>
+                NNT <span className={activeBg.isDark ? 'text-[#A3D96C]' : 'text-brand-primary'}>Products</span>
               </h1>
-              <p className="text-[#44963D] font-bold tracking-widest uppercase text-[10px]">
+              <p className={`font-bold tracking-widest uppercase text-[10px] ${activeBg.isDark ? 'text-emerald-200' : 'text-[#44963D]'}`}>
                 Supermarket POS & Back Office
               </p>
             </div>

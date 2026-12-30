@@ -8114,7 +8114,7 @@ ipcMain.handle('add-promotion', (_, promo) => {
       'storeName', 'tagline', 'phone', 'taxRate', 'taxInclusive',
       'loyalty_enabled', 'loyalty_points_per_100', 'loyalty_point_value_rs',
       'loyalty_min_redeem_points', 'footerMsg', 'receiptLanguage',
-      'invoiceLogo', 'always_prompt_quantity_modal'
+      'invoiceLogo', 'always_prompt_quantity_modal', 'login_background'
     ];
 
     try {
