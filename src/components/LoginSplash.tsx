@@ -4,16 +4,27 @@ import {
   Laptop, Building2, Check, X, Wifi, WifiOff, Server 
 } from 'lucide-react';
 import lunaLogo from '../assets/lunapos-logo.png';
-import novaLogo from '../assets/nnt-products-logo.png';
+import nntLogo from '../assets/nnt-products-logo.png';
+import nntLoginBg from '../assets/nnt-login-bg.jpg';
 import { isBranchAllowed } from '../utils/branchAccess';
 
 export default function LoginSplash({ onLoginSuccess, deviceMode = 'pos' }: { onLoginSuccess: (user: any) => void; deviceMode?: string }) {
-  const [splashStage, setSplashStage] = useState<'luna' | 'nova' | 'login'>('login');
+  const [splashStage, setSplashStage] = useState<'luna' | 'client' | 'login'>('luna');
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
   const [isLoading, setIsLoading] = useState(false);
+
+  // Timed opening splash sequence: LunaPOS -> NNT Products -> Login
+  useEffect(() => {
+    const t1 = setTimeout(() => setSplashStage('client'), 2100);
+    const t2 = setTimeout(() => setSplashStage('login'), 4100);
+    return () => {
+      clearTimeout(t1);
+      clearTimeout(t2);
+    };
+  }, []);
 
   // Terminal & Branch configuration state
   const [terminalConfig, setTerminalConfig] = useState<any>({
@@ -266,87 +277,135 @@ export default function LoginSplash({ onLoginSuccess, deviceMode = 'pos' }: { on
   };
 
   return (
-    <div className="fixed inset-0 bg-[#F4F8F5] flex items-center justify-center z-50 overflow-hidden">
-      {/* Background Glows: Stage 1 LunaPOS Coral/Cyan glow vs Stage 2+ Supermarket Green glow */}
+    <div
+      className="fixed inset-0 bg-[#F4F8F1] flex items-center justify-center z-50 overflow-hidden"
+      onClick={() => { if (splashStage !== 'login') setSplashStage('login'); }}
+    >
+      {/* ── STAGE 3 FULL-BLEED BACKGROUND IMAGE (NNT Products) ── */}
+      <div
+        className={`absolute inset-0 bg-cover bg-center bg-no-repeat transition-all duration-1000 ease-out ${
+          splashStage === 'login' ? 'opacity-100 scale-100' : 'opacity-0 scale-105'
+        }`}
+        style={{
+          backgroundImage: `url(${nntLoginBg})`,
+          backgroundPosition: 'right center',
+        }}
+      />
+      {/* Soft left gradient veil so the login form reads crisply against the background */}
+      <div
+        className={`absolute inset-0 pointer-events-none transition-opacity duration-1000 ${
+          splashStage === 'login' ? 'opacity-100' : 'opacity-0'
+        }`}
+        style={{
+          background: 'linear-gradient(90deg, rgba(248,252,246,0.92) 0%, rgba(248,252,246,0.72) 34%, rgba(248,252,246,0.08) 58%, rgba(248,252,246,0) 100%)'
+        }}
+      />
+
+      {/* Splash Background Glows: Stage 1 LunaPOS vs Stage 2 NNT Products */}
       <div 
-        className={`absolute inset-0 pointer-events-none transition-opacity duration-1000 ${splashStage === 'luna' ? 'opacity-35' : 'opacity-0'}`} 
-        style={{ background: 'radial-gradient(circle at top right, rgba(237,76,123,0.45), transparent 45%), radial-gradient(circle at bottom left, rgba(60,188,207,0.45), transparent 45%), radial-gradient(circle at center, rgba(39,52,106,0.10), transparent 50%)' }}
+        className={`absolute inset-0 pointer-events-none transition-opacity duration-700 ${splashStage === 'luna' ? 'opacity-100' : 'opacity-0'}`} 
+        style={{ background: 'radial-gradient(circle at top right, rgba(237,76,123,0.22), transparent 45%), radial-gradient(circle at bottom left, rgba(60,188,207,0.22), transparent 45%), linear-gradient(135deg, #F8FAFC 0%, #EEF2F9 100%)' }}
       />
       <div 
-        className={`absolute inset-0 pointer-events-none transition-opacity duration-1000 ${splashStage !== 'luna' ? 'opacity-30' : 'opacity-0'}`} 
-        style={{ background: 'radial-gradient(circle at top right, rgba(0,139,68,0.25), transparent 45%), radial-gradient(circle at bottom left, rgba(16,185,129,0.22), transparent 45%), radial-gradient(circle at center, rgba(249,115,22,0.10), transparent 50%)' }}
+        className={`absolute inset-0 pointer-events-none transition-opacity duration-700 ${splashStage === 'client' ? 'opacity-100' : 'opacity-0'}`} 
+        style={{ background: 'radial-gradient(circle at 50% 35%, rgba(136,184,80,0.32), transparent 55%), radial-gradient(circle at bottom left, rgba(68,150,61,0.18), transparent 45%), linear-gradient(135deg, #F8FCF5 0%, #EAF4E2 100%)' }}
       />
-      <div className="absolute inset-0 pointer-events-none bg-[url('https://www.transparenttextures.com/patterns/cubes.png')] opacity-[0.03]"></div>
 
       {/* ── STAGE 1: LunaPOS Brand Presentation (By Lunatech Creations) ── */}
       <div 
-        className={`absolute inset-0 flex flex-col items-center justify-center transition-all duration-700 ease-in-out z-20 ${
+        className={`absolute inset-0 flex flex-col items-center justify-center transition-all duration-700 ease-in-out z-30 ${
           splashStage === 'luna' 
             ? 'opacity-100 scale-100 pointer-events-auto' 
             : 'opacity-0 scale-110 pointer-events-none'
         }`}
       >
-        <div className="w-32 h-32 rounded-3xl bg-white/95 shadow-2xl shadow-[#27346A]/20 flex items-center justify-center mb-5 p-3.5 border border-slate-100 backdrop-blur-md">
-          <img src={lunaLogo} alt="LunaPOS" className="w-full h-full object-contain drop-shadow-md animate-bounce-subtle" />
+        <div className="w-32 h-32 rounded-3xl bg-white/95 shadow-2xl shadow-[#27346A]/20 flex items-center justify-center mb-5 p-3.5 border border-slate-100 backdrop-blur-md animate-[fadeIn_0.6s_ease-out_forwards]">
+          <img src={lunaLogo} alt="LunaPOS" className="w-full h-full object-contain drop-shadow-md animate-bounce" style={{ animationDuration: '2.2s' }} />
         </div>
-        <h1 className="text-5xl font-black text-[#27346A] tracking-tighter mb-2">
+        <h1 className="text-5xl font-black text-[#27346A] tracking-tighter mb-2 animate-[fadeIn_0.7s_ease-out_forwards]">
           Luna<span className="text-[#ED4C7B]">POS</span>
         </h1>
-        <p className="text-xs font-black text-slate-500 tracking-[0.25em] uppercase">
+        <p className="text-xs font-black text-slate-500 tracking-[0.25em] uppercase animate-[fadeIn_0.9s_ease-out_forwards]">
           By Lunatech Creations Pvt Ltd
         </p>
-        <div className="mt-4 flex items-center gap-2 px-3.5 py-1 rounded-full bg-[#27346A]/5 border border-[#27346A]/10 text-[10px] font-black text-[#27346A]/80 uppercase tracking-widest">
+        <div className="mt-5 flex items-center gap-2 px-4 py-1.5 rounded-full bg-[#27346A]/5 border border-[#27346A]/10 text-[10px] font-black text-[#27346A]/80 uppercase tracking-widest">
           <span className="w-2 h-2 rounded-full bg-[#ED4C7B] animate-pulse"></span>
           <span>Enterprise Retail Platform</span>
         </div>
+        <div className="mt-7 w-44 h-1 rounded-full bg-slate-200 overflow-hidden">
+          <div className="h-full bg-gradient-to-r from-[#27346A] via-[#ED4C7B] to-[#3CBCCF] rounded-full animate-pulse" style={{ width: '100%' }} />
+        </div>
+        <span className="mt-3 text-[10px] font-semibold text-slate-400">Click anywhere to skip</span>
       </div>
 
-      {/* ── STAGE 2 & 3: NNT Products Store Identity & Login Screen ── */}
+      {/* ── STAGE 2: NNT Products Client Brand Reveal ── */}
       <div 
-        className={`relative z-10 w-full max-w-md transition-all duration-1000 ease-out ${
-          splashStage === 'luna' 
-            ? 'opacity-0 translate-y-10 pointer-events-none' 
-            : 'opacity-100 translate-y-0 pointer-events-auto'
+        className={`absolute inset-0 flex flex-col items-center justify-center transition-all duration-700 ease-out z-20 ${
+          splashStage === 'client' 
+            ? 'opacity-100 scale-100 pointer-events-auto' 
+            : splashStage === 'luna'
+              ? 'opacity-0 scale-90 pointer-events-none'
+              : 'opacity-0 scale-110 pointer-events-none'
         }`}
       >
-        {/* NNT Products Brand Logo */}
-        <div 
-          className={`transition-all duration-1000 ease-out flex flex-col items-center ${
-            splashStage === 'login' ? 'translate-y-0 scale-100 mb-6' : 'translate-y-20 scale-125'
-          }`}
-        >
-          <div className="w-24 h-24 rounded-full bg-white shadow-2xl flex items-center justify-center mb-4 relative overflow-hidden border border-emerald-100 p-2">
-            <div className="absolute inset-0 bg-gradient-to-tr from-emerald-600/15 to-emerald-400/20"></div>
-            <img src={novaLogo} alt="NNT Products Logo" className="w-full h-full object-contain relative z-10" />
+        <div className="relative mb-5">
+          <div className="absolute -inset-4 rounded-full bg-[#88B850]/25 blur-2xl animate-pulse" />
+          <div className="relative w-36 h-36 rounded-3xl bg-white shadow-2xl shadow-[#44963D]/20 flex items-center justify-center p-4 border-2 border-[#88B850]/40">
+            <img src={nntLogo} alt="NNT Products Logo" className="w-full h-full object-contain" />
           </div>
-          <h1 className="text-3xl font-black text-slate-900 tracking-tight">
-            NNT <span className="text-brand-primary">Products</span>
-          </h1>
-          <p className="text-slate-500 font-bold tracking-widest uppercase text-[11px] mt-1 opacity-90">
-            Supermarket Retail Management System
-          </p>
         </div>
+        <h1 className="text-4xl font-black text-[#1E251B] tracking-tight">
+          NNT <span className="text-brand-primary">Products</span>
+        </h1>
+        <p className="text-[#44963D] font-bold tracking-[0.22em] uppercase text-xs mt-1.5">
+          Point of Sale System • Supermarket Edition
+        </p>
+        <div className="mt-6 flex items-center gap-2 px-4 py-1.5 rounded-full bg-white/80 border border-[#88B850]/30 shadow-sm text-[11px] font-bold text-[#1E251B]">
+          <span className="w-2 h-2 rounded-full bg-brand-primary animate-ping" />
+          <span>Starting Workspace...</span>
+        </div>
+        <span className="mt-3 text-[10px] font-semibold text-slate-400">Click anywhere to skip</span>
+      </div>
 
-        {/* Login Form Card */}
-        <div 
-          className={`transition-all duration-700 ease-out delay-200 ${
-            splashStage === 'login' ? 'opacity-100 translate-y-0 pointer-events-auto' : 'opacity-0 translate-y-10 pointer-events-none'
-          }`}
-        >
-          <div className="bg-white p-7 rounded-[2rem] shadow-2xl shadow-emerald-700/10 border border-emerald-100 backdrop-blur-sm relative">
+      {/* ── STAGE 3: Left-Aligned Login Screen Matching Background Space ── */}
+      <div 
+        className={`relative z-10 w-full h-full flex items-center justify-center lg:justify-start px-5 sm:px-10 lg:pl-16 xl:pl-24 transition-all duration-700 ease-out ${
+          splashStage === 'login' 
+            ? 'opacity-100 translate-x-0 pointer-events-auto' 
+            : 'opacity-0 -translate-x-8 pointer-events-none'
+        }`}
+      >
+        <div className="w-full max-w-[420px]">
+          {/* Compact Brand Header above Login Card */}
+          <div className="flex items-center gap-3.5 mb-5 pl-1">
+            <div className="w-14 h-14 rounded-2xl bg-white shadow-lg shadow-[#44963D]/15 flex items-center justify-center p-1.5 border border-[#88B850]/40 shrink-0">
+              <img src={nntLogo} alt="NNT Products Logo" className="w-full h-full object-contain" />
+            </div>
+            <div>
+              <h1 className="text-2xl font-black text-[#1E251B] tracking-tight leading-tight">
+                NNT <span className="text-brand-primary">Products</span>
+              </h1>
+              <p className="text-[#44963D] font-bold tracking-widest uppercase text-[10px]">
+                Supermarket POS & Back Office
+              </p>
+            </div>
+          </div>
+
+          {/* Login Form Card */}
+          <div className="bg-white/95 p-6 sm:p-7 rounded-[2rem] shadow-2xl shadow-[#1E251B]/12 border border-[#88B850]/30 backdrop-blur-md relative">
             
             {/* Terminal & Branch Identification Banner */}
-            <div className="mb-5 p-3 rounded-2xl bg-emerald-50/80 border border-emerald-200/90 flex items-center justify-between shadow-2xs">
+            <div className="mb-5 p-3 rounded-2xl bg-[#F4F8F1] border border-[#88B850]/35 flex items-center justify-between shadow-2xs">
               <div className="flex items-center gap-2.5 min-w-0">
-                <div className="h-8 w-8 rounded-xl bg-emerald-600 text-white flex items-center justify-center shrink-0 shadow-xs">
+                <div className="h-8 w-8 rounded-xl bg-brand-primary text-white flex items-center justify-center shrink-0 shadow-xs">
                   <Laptop size={16} />
                 </div>
                 <div className="min-w-0">
                   <div className="flex items-center gap-1.5 flex-wrap">
-                    <span className="text-xs font-black text-slate-900 truncate">
+                    <span className="text-xs font-black text-[#1E251B] truncate">
                       {terminalConfig.current_terminal_name || 'Touch Terminal 01'}
                     </span>
-                    <span className="text-[9px] bg-emerald-200 text-emerald-900 font-bold px-1.5 py-0.5 rounded">
+                    <span className="text-[9px] bg-[#88B850]/25 text-[#1E251B] font-bold px-1.5 py-0.5 rounded">
                       {terminalConfig.current_terminal_id || 'TERM-01'}
                     </span>
                     <span className="text-[9px] bg-slate-200 text-slate-700 font-bold px-1.5 py-0.5 rounded flex items-center gap-0.5" title="Hardware identity locked">
@@ -354,10 +413,10 @@ export default function LoginSplash({ onLoginSuccess, deviceMode = 'pos' }: { on
                     </span>
                   </div>
                   <p className="text-[10px] text-slate-500 font-semibold truncate flex items-center gap-1 mt-0.5">
-                    <Building2 size={10} className="text-emerald-700" />
+                    <Building2 size={10} className="text-brand-secondary" />
                     <span>{terminalConfig.current_branch_name || 'Main Branch'}</span>
                     <span>•</span>
-                    <span className={isOnline ? 'text-emerald-700 font-bold' : 'text-amber-700 font-bold'}>
+                    <span className={isOnline ? 'text-brand-secondary font-bold' : 'text-amber-700 font-bold'}>
                       {isOnline ? '🟢 Cloud Online' : '🟠 Local Offline'}
                     </span>
                   </p>
@@ -378,18 +437,18 @@ export default function LoginSplash({ onLoginSuccess, deviceMode = 'pos' }: { on
               </button>
             </div>
 
-            <h2 className="text-xl font-bold text-slate-900 mb-1 text-center">Cashier & Staff Login</h2>
-            <p className="text-xs text-slate-500 mb-6 text-center font-medium">Enter your credentials to access the POS & Back Office</p>
+            <h2 className="text-xl font-black text-[#1E251B] mb-1">Welcome Back</h2>
+            <p className="text-xs text-slate-500 mb-5 font-medium">Sign in to access POS billing & back office management</p>
 
             <form onSubmit={handleSubmit} className="space-y-4">
               
               <div>
                 <label className="block text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1.5">Username</label>
                 <div className="relative">
-                  <User className="absolute left-4 top-1/2 -translate-y-1/2 text-emerald-600" size={18} />
+                  <User className="absolute left-4 top-1/2 -translate-y-1/2 text-brand-primary" size={18} />
                   <input 
                     type="text" 
-                    className="w-full bg-slate-50 border border-slate-200 rounded-2xl pl-11 pr-4 py-3 outline-none focus:border-emerald-600 focus:ring-4 focus:ring-emerald-500/15 text-slate-900 font-bold text-sm transition-all" 
+                    className="w-full bg-[#F8FAF6] border border-slate-200 rounded-2xl pl-11 pr-4 py-3 outline-none focus:border-brand-primary focus:ring-4 focus:ring-[#6BA63B]/15 text-[#1E251B] font-bold text-sm transition-all" 
                     value={username} 
                     onChange={e => setUsername(e.target.value)} 
                     placeholder="e.g. Admin or Cashier"
@@ -402,10 +461,10 @@ export default function LoginSplash({ onLoginSuccess, deviceMode = 'pos' }: { on
               <div>
                 <label className="block text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1.5">Password</label>
                 <div className="relative">
-                  <Lock className="absolute left-4 top-1/2 -translate-y-1/2 text-emerald-600" size={18} />
+                  <Lock className="absolute left-4 top-1/2 -translate-y-1/2 text-brand-primary" size={18} />
                   <input 
                     type={showPassword ? "text" : "password"} 
-                    className="w-full bg-slate-50 border border-slate-200 rounded-2xl pl-11 pr-11 py-3 outline-none focus:border-emerald-600 focus:ring-4 focus:ring-emerald-500/15 text-slate-900 font-bold text-sm transition-all" 
+                    className="w-full bg-[#F8FAF6] border border-slate-200 rounded-2xl pl-11 pr-11 py-3 outline-none focus:border-brand-primary focus:ring-4 focus:ring-[#6BA63B]/15 text-[#1E251B] font-bold text-sm transition-all" 
                     value={password} 
                     onChange={e => setPassword(e.target.value)} 
                     placeholder="Enter password"
@@ -431,7 +490,7 @@ export default function LoginSplash({ onLoginSuccess, deviceMode = 'pos' }: { on
               <button 
                 type="submit" 
                 disabled={isLoading}
-                className="w-full bg-emerald-600 hover:bg-emerald-700 text-white rounded-2xl py-3.5 font-black text-sm flex items-center justify-center transition-all shadow-lg shadow-emerald-600/25 group disabled:opacity-70 mt-2 cursor-pointer active:scale-[0.98]"
+                className="w-full bg-gradient-to-r from-[#6BA63B] to-[#44963D] hover:from-[#5D9431] hover:to-[#3A8234] text-white rounded-2xl py-3.5 font-black text-sm flex items-center justify-center transition-all shadow-lg shadow-[#44963D]/30 group disabled:opacity-70 mt-2 cursor-pointer active:scale-[0.98]"
               >
                 {isLoading ? (
                   <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin"></div>
@@ -444,15 +503,15 @@ export default function LoginSplash({ onLoginSuccess, deviceMode = 'pos' }: { on
             </form>
             
             {/* Tech Support Footer */}
-            <div className="mt-6 pt-5 border-t border-slate-100 text-center">
-              <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-2">Technical Support</p>
-              <div className="flex flex-col items-center space-y-1">
-                <div className="flex items-center text-xs font-semibold text-slate-700">
-                  <Phone size={12} className="mr-2 text-emerald-600" /> 
+            <div className="mt-5 pt-4 border-t border-slate-100 text-center">
+              <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1.5">Technical Support</p>
+              <div className="flex flex-col items-center space-y-0.5">
+                <div className="flex items-center text-[11px] font-semibold text-slate-700">
+                  <Phone size={11} className="mr-1.5 text-brand-primary" /> 
                   +94 740 181 200 &nbsp;•&nbsp; 072 019 1200 &nbsp;•&nbsp; 078 800 0828
                 </div>
-                <div className="flex items-center text-xs font-semibold text-slate-600">
-                  <Globe size={12} className="mr-2 text-teal-600" /> 
+                <div className="flex items-center text-[11px] font-semibold text-slate-600">
+                  <Globe size={11} className="mr-1.5 text-brand-secondary" /> 
                   lunapos.site
                 </div>
               </div>
