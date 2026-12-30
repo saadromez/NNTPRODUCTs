@@ -35,6 +35,46 @@ import {
   Sparkles, Coins
 } from 'lucide-react'
 
+const NavSection = React.memo(({ label }: { label: string }) => (
+  <div className="pt-3 pb-1 px-3 select-none">
+    <p className="text-[10px] font-black uppercase tracking-wider text-slate-400">
+      {label}
+    </p>
+  </div>
+));
+
+const NavItem = React.memo(({ icon: Icon, label, id, badge, active, onSelect }: {
+  icon: any;
+  label: string;
+  id: string;
+  badge?: string;
+  active: boolean;
+  onSelect: (id: string) => void;
+}) => (
+  <button
+    type="button"
+    onClick={() => onSelect(id)}
+    style={{ WebkitAppRegion: 'no-drag' } as React.CSSProperties}
+    className={`w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-bold transition-colors duration-150 cursor-pointer select-none touch-manipulation ${
+      active
+        ? 'bg-brand-primary text-white shadow-sm shadow-[#6BA63B]/30'
+        : 'text-slate-600 hover:bg-[#F4F8F1] hover:text-[#44963D] active:bg-[#EAF4E2]'
+    }`}
+  >
+    <div className="flex items-center min-w-0 pointer-events-none">
+      <Icon size={16} className={`mr-2.5 shrink-0 ${active ? 'text-white' : 'text-slate-400'}`} />
+      <span className="truncate">{label}</span>
+    </div>
+    {badge && (
+      <span className={`text-[9px] font-black px-1.5 py-0.5 rounded-md pointer-events-none ${
+        active ? 'bg-white/25 text-white' : 'bg-[#88B850]/20 text-[#44963D]'
+      }`}>
+        {badge}
+      </span>
+    )}
+  </button>
+));
+
 function App() {
   const [isAuthenticated, setIsAuthenticated] = useState(false)
   const [currentUser, setCurrentUser] = useState<any>(null)
@@ -636,6 +676,10 @@ function App() {
     loadProducts()
   }
 
+  const handleSelectView = React.useCallback((id: string) => {
+    setCurrentView(id);
+  }, []);
+
   if (!isAuthenticated) {
     return (
       <div className="h-screen flex flex-col pt-8 relative bg-brand-bg">
@@ -654,40 +698,6 @@ function App() {
         }} />
       </div>
     );
-  }
-
-  const NavSection = ({ label }: { label: string }) => (
-    <div className="pt-3 pb-1 px-3">
-      <p className="text-[10px] font-black uppercase tracking-wider text-slate-400">
-        {label}
-      </p>
-    </div>
-  )
-
-  const NavItem = ({ icon: Icon, label, id, badge }: any) => {
-    const active = currentView === id
-    return (
-      <button 
-        onClick={() => setCurrentView(id)}
-        className={`w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs font-bold transition-all duration-150 cursor-pointer ${
-          active 
-            ? 'bg-emerald-600 text-white shadow-sm shadow-emerald-600/30' 
-            : 'text-slate-600 hover:bg-emerald-50 hover:text-emerald-800'
-        }`}
-      >
-        <div className="flex items-center min-w-0">
-          <Icon size={16} className={`mr-2.5 shrink-0 ${active ? 'text-white' : 'text-slate-400'}`} />
-          <span className="truncate">{label}</span>
-        </div>
-        {badge && (
-          <span className={`text-[9px] font-black px-1.5 py-0.5 rounded-md ${
-            active ? 'bg-white/20 text-white' : 'bg-emerald-100 text-emerald-800'
-          }`}>
-            {badge}
-          </span>
-        )}
-      </button>
-    )
   }
 
   return (
@@ -714,7 +724,7 @@ function App() {
         style={{ display: currentView !== 'pos' ? 'flex' : 'none' }}
       >
         {/* Sidebar */}
-        <aside className="flex h-full w-64 flex-col border-r border-slate-200 bg-white transition-all duration-300 lg:static z-10 shrink-0">
+        <aside className="flex h-full w-64 flex-col border-r border-slate-200 bg-white relative z-20 shrink-0 select-none" style={{ WebkitAppRegion: 'no-drag' } as React.CSSProperties}>
         
         {/* Sidebar header with logo */}
         <div
@@ -756,23 +766,23 @@ function App() {
           
           {/* SECTION 1: POINT OF SALE */}
           <NavSection label="Point of Sale" />
-          <NavItem icon={LayoutDashboard} label="Dashboard" id="dashboard" />
-          <NavItem icon={ShoppingCart} label="POS Sales Screen" id="pos" badge="POS" />
-          <NavItem icon={Wallet} label="Day Sale & Shifts" id="day_sale" />
-          <NavItem icon={Coins} label="Cash In & Out (Petty Cash)" id="cash_movements" />
-          {canAccessInvoices && <NavItem icon={FileText} label="Sales Invoices" id="sales_history" />}
-          {canAccessRefunds && <NavItem icon={RotateCcw} label="Refunds & Returns" id="refunds" />}
+          <NavItem icon={LayoutDashboard} label="Dashboard" id="dashboard" active={currentView === 'dashboard'} onSelect={handleSelectView} />
+          <NavItem icon={ShoppingCart} label="POS Sales Screen" id="pos" badge="POS" active={currentView === 'pos'} onSelect={handleSelectView} />
+          <NavItem icon={Wallet} label="Day Sale & Shifts" id="day_sale" active={currentView === 'day_sale'} onSelect={handleSelectView} />
+          <NavItem icon={Coins} label="Cash In & Out (Petty Cash)" id="cash_movements" active={currentView === 'cash_movements'} onSelect={handleSelectView} />
+          {canAccessInvoices && <NavItem icon={FileText} label="Sales Invoices" id="sales_history" active={currentView === 'sales_history'} onSelect={handleSelectView} />}
+          {canAccessRefunds && <NavItem icon={RotateCcw} label="Refunds & Returns" id="refunds" active={currentView === 'refunds'} onSelect={handleSelectView} />}
 
           {/* SECTION 2: INVENTORY & PROCUREMENT */}
           {showInventorySection && (
             <>
               <NavSection label="Inventory & Stock" />
-              {canAccessProducts && <NavItem icon={Package} label="Product Catalog" id="products" />}
-              {canAccessCustomItems && <NavItem icon={Sparkles} label="Custom Billed Items" id="custom_items" />}
-              {canAccessLedger && <NavItem icon={BarChart2} label="Inventory Ledger" id="inventory_ledger" />}
-              {canAccessPurchasing && <NavItem icon={Package} label="Purchasing & GRN" id="purchasing" />}
-              {canAccessExpiry && <NavItem icon={AlertTriangle} label="Expiry Tracking" id="expiry" />}
-              {canAccessSuppliers && <NavItem icon={Users} label="Suppliers" id="suppliers" />}
+              {canAccessProducts && <NavItem icon={Package} label="Product Catalog" id="products" active={currentView === 'products'} onSelect={handleSelectView} />}
+              {canAccessCustomItems && <NavItem icon={Sparkles} label="Custom Billed Items" id="custom_items" active={currentView === 'custom_items'} onSelect={handleSelectView} />}
+              {canAccessLedger && <NavItem icon={BarChart2} label="Inventory Ledger" id="inventory_ledger" active={currentView === 'inventory_ledger'} onSelect={handleSelectView} />}
+              {canAccessPurchasing && <NavItem icon={Package} label="Purchasing & GRN" id="purchasing" active={currentView === 'purchasing'} onSelect={handleSelectView} />}
+              {canAccessExpiry && <NavItem icon={AlertTriangle} label="Expiry Tracking" id="expiry" active={currentView === 'expiry'} onSelect={handleSelectView} />}
+              {canAccessSuppliers && <NavItem icon={Users} label="Suppliers" id="suppliers" active={currentView === 'suppliers'} onSelect={handleSelectView} />}
             </>
           )}
 
@@ -780,10 +790,10 @@ function App() {
           {showCustomersSection && (
             <>
               <NavSection label="Customers & Credit" />
-              {canAccessCustomers && <NavItem icon={Users} label="Customers & Loyalty" id="customers" />}
-              {canAccessCredit && <NavItem icon={CreditCard} label="Credit & Cheques" id="credit" badge={chequeAlertCount > 0 ? `${chequeAlertCount} Due` : undefined} />}
-              {canAccessVouchers && <NavItem icon={Tag} label="Vouchers & Gifts" id="vouchers" />}
-              {canAccessPromotions && <NavItem icon={Tag} label="Promotions & Offers" id="promotions" />}
+              {canAccessCustomers && <NavItem icon={Users} label="Customers & Loyalty" id="customers" active={currentView === 'customers'} onSelect={handleSelectView} />}
+              {canAccessCredit && <NavItem icon={CreditCard} label="Credit & Cheques" id="credit" badge={chequeAlertCount > 0 ? `${chequeAlertCount} Due` : undefined} active={currentView === 'credit'} onSelect={handleSelectView} />}
+              {canAccessVouchers && <NavItem icon={Tag} label="Vouchers & Gifts" id="vouchers" active={currentView === 'vouchers'} onSelect={handleSelectView} />}
+              {canAccessPromotions && <NavItem icon={Tag} label="Promotions & Offers" id="promotions" active={currentView === 'promotions'} onSelect={handleSelectView} />}
             </>
           )}
 
@@ -791,7 +801,7 @@ function App() {
           {showCloudSection && (
             <>
               <NavSection label="Multi-Branch & Cloud" />
-              {canAccessBranches && <NavItem icon={Building2} label="Branches & Terminals" id="branches" badge="Live" />}
+              {canAccessBranches && <NavItem icon={Building2} label="Branches & Terminals" id="branches" badge="Live" active={currentView === 'branches'} onSelect={handleSelectView} />}
             </>
           )}
 
@@ -799,9 +809,9 @@ function App() {
           {showFinanceSection && (
             <>
               <NavSection label="Finance & Reports" />
-              {canAccessReports && <NavItem icon={FileText} label="Sales Reports" id="reports" />}
-              {canAccessAnalytics && <NavItem icon={BarChart2} label="Store Analytics" id="analytics" />}
-              {canAccessExpenses && <NavItem icon={DollarSign} label="Store Expenses" id="expenses" />}
+              {canAccessReports && <NavItem icon={FileText} label="Sales Reports" id="reports" active={currentView === 'reports'} onSelect={handleSelectView} />}
+              {canAccessAnalytics && <NavItem icon={BarChart2} label="Store Analytics" id="analytics" active={currentView === 'analytics'} onSelect={handleSelectView} />}
+              {canAccessExpenses && <NavItem icon={DollarSign} label="Store Expenses" id="expenses" active={currentView === 'expenses'} onSelect={handleSelectView} />}
             </>
           )}
 
@@ -809,9 +819,9 @@ function App() {
           {showAdminSection && (
             <>
               <NavSection label="Administration" />
-              {canAccessStaff && <NavItem icon={Users} label="Staff & Employees" id="staff" />}
-              {canAccessUsers && <NavItem icon={Key} label="Login Accounts" id="users" />}
-              {canAccessSettings && <NavItem icon={Settings} label="System Settings" id="settings" />}
+              {canAccessStaff && <NavItem icon={Users} label="Staff & Employees" id="staff" active={currentView === 'staff'} onSelect={handleSelectView} />}
+              {canAccessUsers && <NavItem icon={Key} label="Login Accounts" id="users" active={currentView === 'users'} onSelect={handleSelectView} />}
+              {canAccessSettings && <NavItem icon={Settings} label="System Settings" id="settings" active={currentView === 'settings'} onSelect={handleSelectView} />}
             </>
           )}
 
