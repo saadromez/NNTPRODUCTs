@@ -282,14 +282,13 @@ export default function LoginSplash({ onLoginSuccess, deviceMode = 'pos' }: { on
       onClick={() => { if (splashStage !== 'login') setSplashStage('login'); }}
     >
       {/* ── STAGE 3 FULL-BLEED BACKGROUND IMAGE (NNT Products) ── */}
-      <div
-        className={`absolute inset-0 bg-cover bg-center bg-no-repeat transition-all duration-1000 ease-out ${
+      <img
+        src={nntLoginBg}
+        alt=""
+        draggable={false}
+        className={`absolute inset-0 w-full h-full object-cover object-right select-none pointer-events-none transition-all duration-1000 ease-out ${
           splashStage === 'login' ? 'opacity-100 scale-100' : 'opacity-0 scale-105'
         }`}
-        style={{
-          backgroundImage: `url(${nntLoginBg})`,
-          backgroundPosition: 'right center',
-        }}
       />
       {/* Soft left gradient veil so the login form reads crisply against the background */}
       <div
