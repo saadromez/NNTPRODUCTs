@@ -522,7 +522,7 @@ export default function BranchTerminalBackoffice({ currentUser }: any) {
           </div>
           <div>
             <h1 className="text-base sm:text-lg font-black tracking-tight text-slate-900 flex items-center gap-2">
-              Nova FreshMart Backoffice
+              NNT Products Backoffice
               <span className="text-[10px] bg-emerald-50 text-emerald-700 font-bold px-2 py-0.5 rounded-full border border-emerald-200">
                 Multi-Branch &amp; Terminals
               </span>
@@ -1840,7 +1840,7 @@ export default function BranchTerminalBackoffice({ currentUser }: any) {
 
             <div className="border border-slate-200 rounded-2xl p-4 bg-slate-50 font-mono text-xs space-y-2">
               <div className="text-center font-bold pb-2 border-b border-slate-200">
-                <p className="text-sm font-black text-slate-900">Nova FreshMart</p>
+                <p className="text-sm font-black text-slate-900">NNT Products</p>
                 <p className="text-[10px] text-slate-500">INV #{selectedInvoiceForReceipt.id}</p>
                 <p className="text-[10px] text-slate-500">{formatSriLankaDateTime(selectedInvoiceForReceipt.created_at)}</p>
               </div>
@@ -1936,7 +1936,7 @@ export default function BranchTerminalBackoffice({ currentUser }: any) {
             th{background:#f8f9fa}
             @media print{button{display:none}}
           </style></head><body>
-          <h1>Nova FreshMart — Shift Session Report</h1>
+          <h1>NNT Products — Shift Session Report</h1>
           <p style="color:#555;font-size:11px">Shift #${sess.id} &bull; ${sess.terminal_name||sess.terminal_id} &bull; ${sess.branch_name||sess.branch_id} &bull; Cashier: ${sess.username||'Cashier'}</p>
           <p style="color:#555;font-size:11px">Opened: ${sess.opened_at||''} &bull; Closed: ${sess.closed_at||'In Progress'}</p>
           <h2>Cash Flow & Till Formula</h2>
@@ -2279,7 +2279,7 @@ export default function BranchTerminalBackoffice({ currentUser }: any) {
 
             <div className="border border-slate-200 rounded-2xl p-4 bg-[#FAFDFB] font-mono text-xs space-y-2.5">
               <div className="text-center font-bold pb-2 border-b border-slate-200 font-sans">
-                <p className="text-sm font-black text-slate-900">Nova FreshMart</p>
+                <p className="text-sm font-black text-slate-900">NNT Products</p>
                 <p className="text-[10px] text-slate-500">Terminal Shift Handover Record</p>
                 <p className="text-[10px] text-slate-500">{formatSriLankaDateTime(selectedHandoverSlip.handover_time)}</p>
               </div>
@@ -2977,7 +2977,7 @@ export default function BranchTerminalBackoffice({ currentUser }: any) {
                       .right{text-align:right}.total{font-weight:900;font-size:13px}
                       @media print{button{display:none}}
                     </style></head><body>
-                    <h1>Nova FreshMart — Session Report</h1>
+                    <h1>NNT Products — Session Report</h1>
                     <p style="color:#555;font-size:11px">Shift #${s.id} &bull; ${s.terminal_name || s.terminal_id} &bull; ${s.branch_name || s.branch_id} &bull; Cashier: ${s.username || 'Cashier'}</p>
                     <p style="color:#555;font-size:11px">Opened: ${s.opened_at || ''} &bull; Closed: ${s.closed_at || 'In Progress'}</p>
                     <h2>Financial Summary</h2>

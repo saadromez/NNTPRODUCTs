@@ -37,6 +37,25 @@ export default function DashboardView({ currentUser }: { currentUser: any }) {
   const [isAuthorizingUpdate, setIsAuthorizingUpdate] = useState<boolean>(false);
   const [showPassword, setShowPassword] = useState<boolean>(false);
   const [isManualSyncing, setIsManualSyncing] = useState<boolean>(false);
+  const [chequeAlerts, setChequeAlerts] = useState<any>(null);
+
+  useEffect(() => {
+    const loadChequeAlerts = async () => {
+      try {
+        // @ts-ignore
+        const summary = await window.db?.invoke?.('get-cheque-alerts-summary');
+        if (summary) setChequeAlerts(summary);
+      } catch (_) {}
+    };
+    loadChequeAlerts();
+    const t = setInterval(loadChequeAlerts, 60000);
+    window.addEventListener('cheques-updated', loadChequeAlerts);
+    return () => {
+      clearInterval(t);
+      window.removeEventListener('cheques-updated', loadChequeAlerts);
+    };
+  }, []);
+
   const [heldBillData, setHeldBillData] = useState<{ activeHeldBills: any[]; overdueHeldBills: any[]; logs: any[] }>({
     activeHeldBills: [],
     overdueHeldBills: [],
@@ -676,7 +695,7 @@ export default function DashboardView({ currentUser }: { currentUser: any }) {
     );
   }
 
-  const COLORS = ['#008B44', '#10B981', '#34D399', '#F97316', '#3B82F6', '#8B5CF6'];
+  const COLORS = ['#6BA63B', '#44963D', '#88B850', '#F59E0B', '#3B82F6', '#8B5CF6'];
 
   const salesPieData = (data?.fastMoving && data.fastMoving.length > 0)
     ? data.fastMoving.map((item: any) => ({ name: item.name, value: item.qty }))
@@ -687,8 +706,35 @@ export default function DashboardView({ currentUser }: { currentUser: any }) {
     ? activeUserPerf.map((u: any) => ({ name: u.username || 'User', value: Number(u.sales) }))
     : [{ name: 'No Sales Recorded', value: 1, isDummy: true }];
 
+  const urgentChequeCount = Number(chequeAlerts?.dueTodayCount || 0) + Number(chequeAlerts?.overdueCount || 0) + Number(chequeAlerts?.bouncedUncoveredCount || 0);
+
   return (
-    <div className="bg-[#F8FAF9] min-h-full flex flex-col p-6 overflow-y-auto space-y-6">
+    <div className="bg-brand-bg min-h-full flex flex-col p-6 overflow-y-auto space-y-6">
+
+      {/* Urgent Credit Cheque Notifications Banner for Admin */}
+      {urgentChequeCount > 0 && (
+        <div className="shrink-0 p-4 rounded-3xl bg-gradient-to-r from-red-50 via-amber-50 to-orange-50 border-2 border-red-200 flex flex-wrap items-center justify-between gap-4 shadow-sm">
+          <div className="flex items-center gap-3.5">
+            <div className="w-11 h-11 rounded-2xl bg-red-600 text-white flex items-center justify-center shrink-0 shadow-sm">
+              <AlertTriangle size={22} />
+            </div>
+            <div>
+              <h3 className="text-sm font-black text-red-900 uppercase tracking-wide">Cheque Alert — Action Required ({urgentChequeCount})</h3>
+              <p className="text-xs text-red-800 font-semibold mt-0.5">
+                {chequeAlerts.bouncedUncoveredCount > 0 && <span><strong>{chequeAlerts.bouncedUncoveredCount}</strong> bounced cheque(s) (Rs. {Number(chequeAlerts.totalBouncedAmount || 0).toLocaleString()}) need covering · </span>}
+                {chequeAlerts.overdueCount > 0 && <span><strong>{chequeAlerts.overdueCount}</strong> overdue cheque(s) (Rs. {Number(chequeAlerts.totalOverdueAmount || 0).toLocaleString()}) · </span>}
+                {chequeAlerts.dueTodayCount > 0 && <span><strong>{chequeAlerts.dueTodayCount}</strong> due today!</span>}
+              </p>
+            </div>
+          </div>
+          <button
+            onClick={() => window.dispatchEvent(new CustomEvent('navigate', { detail: 'credit' }))}
+            className="px-5 py-2.5 rounded-2xl bg-red-600 hover:bg-red-700 text-white text-xs font-black shadow-md transition-all cursor-pointer"
+          >
+            Manage Cheques →
+          </button>
+        </div>
+      )}
       
       {/* Header & Date Filter Bar */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 shrink-0 bg-white p-5 rounded-3xl border border-gray-100 shadow-sm">
@@ -740,7 +786,7 @@ export default function DashboardView({ currentUser }: { currentUser: any }) {
           </div>
           <div>
             <div className="flex items-center gap-2">
-              <h3 className="text-sm font-black text-slate-800 uppercase tracking-wider">Nova FreshMart System Updates</h3>
+              <h3 className="text-sm font-black text-slate-800 uppercase tracking-wider">NNT Products System Updates</h3>
               <span className="text-[11px] font-bold font-mono bg-emerald-50 text-emerald-700 border border-emerald-200 px-2 py-0.5 rounded-full">
                 v{currentAppVersion}
               </span>
@@ -1574,7 +1620,7 @@ export default function DashboardView({ currentUser }: { currentUser: any }) {
                     <option key={b.id} value={b.id}>{b.name} ({b.id})</option>
                   ))}
                   {branchesList.length === 0 && (
-                    <option value="BR-MAIN">Main FreshMart Branch (BR-MAIN)</option>
+                    <option value="BR-MAIN">Main Branch (BR-MAIN)</option>
                   )}
                 </select>
               </div>
@@ -1605,7 +1651,7 @@ export default function DashboardView({ currentUser }: { currentUser: any }) {
         onClose={() => setShowExpiryPrintModal(false)}
         alerts={data?.expiryAlerts || []}
         currentUser={currentUser}
-        branchName={branchesList?.[0]?.name || 'Main FreshMart Branch'}
+        branchName={branchesList?.[0]?.name || 'Main Branch'}
       />
 
       {/* ── MODAL: ADMIN PASSWORD AUTHORIZATION TO INSTALL UPDATE ── */}

@@ -85,7 +85,7 @@ export function Invoice({ sale = {}, items = [], paymentMethod, amountPaid, sett
         {settings.invoiceLogo && (
           <img src={settings.invoiceLogo} alt="Logo" style={{ maxHeight: '120px', maxWidth: '200px', objectFit: 'contain', marginBottom: '8px', display: 'block' }} />
         )}
-        <p style={{ margin: 0, fontSize: '16px', fontWeight: 'bold', lineHeight: '1.2' }}>{settings.storeName || 'Nova FreshMart'}</p>
+        <p style={{ margin: 0, fontSize: '16px', fontWeight: 'bold', lineHeight: '1.2' }}>{settings.storeName || 'NNT Products'}</p>
         <p style={{ margin: 0, fontSize: '13px', fontWeight: 'bold', whiteSpace: 'pre-wrap' }}>{settings.tagline || 'Supermarket Retail Store'}</p>
         {settings.phone && <p style={{ margin: '2px 0 0 0', fontSize: '12px', fontWeight: 'bold' }}>Tel: {settings.phone}</p>}
       </div>
@@ -259,7 +259,7 @@ export function Invoice({ sale = {}, items = [], paymentMethod, amountPaid, sett
         <p style={{ margin: '4px 0 0 0', fontSize: '12px', fontWeight: 'bold', color: 'black' }}>Scan to refund / exchange</p>
       </div>
 
-      <p style={{ marginTop: '16px', width: '100%', textAlign: 'center', fontSize: '12px', fontWeight: 'bold', color: 'black' }}>Nova FreshMart Retail POS System</p>
+      <p style={{ marginTop: '16px', width: '100%', textAlign: 'center', fontSize: '12px', fontWeight: 'bold', color: 'black' }}>NNT Products POS System</p>
     </div>
   );
 }

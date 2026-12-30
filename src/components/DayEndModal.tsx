@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react'
-import novaLogo from '../assets/nova-freshmart-logo.png'
+import novaLogo from '../assets/nnt-products-logo.png'
 import { formatSriLankaDateTime } from '../utils/dateUtils'
 
 export default function DayEndModal({ session, invoices, products, onClose, onEndDay, isAdmin }: any) {

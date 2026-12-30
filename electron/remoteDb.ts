@@ -91,7 +91,7 @@ export function getRemoteStatus() {
 
 let tablesInitialized = false;
 
-// Initialize only isolated novafreshmart_* tables
+// Initialize only isolated nntproducts_* tables
 export async function initRemoteTables() {
   if (tablesInitialized) return true;
 
@@ -104,7 +104,7 @@ export async function initRemoteTables() {
   const p = getRemotePool();
   try {
     await p.query(`
-      CREATE TABLE IF NOT EXISTS novafreshmart_branches (
+      CREATE TABLE IF NOT EXISTS nntproducts_branches (
         id VARCHAR(64) PRIMARY KEY,
         name VARCHAR(255) NOT NULL,
         code VARCHAR(50),
@@ -117,7 +117,7 @@ export async function initRemoteTables() {
     `);
 
     await p.query(`
-      CREATE TABLE IF NOT EXISTS novafreshmart_terminals (
+      CREATE TABLE IF NOT EXISTS nntproducts_terminals (
         id VARCHAR(64) PRIMARY KEY,
         branch_id VARCHAR(64) NOT NULL,
         name VARCHAR(255) NOT NULL,
@@ -132,10 +132,10 @@ export async function initRemoteTables() {
       ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
     `);
 
-    try { await p.query('ALTER TABLE novafreshmart_terminals ADD COLUMN is_active TINYINT DEFAULT 1'); } catch(e) {}
+    try { await p.query('ALTER TABLE nntproducts_terminals ADD COLUMN is_active TINYINT DEFAULT 1'); } catch(e) {}
 
     await p.query(`
-      CREATE TABLE IF NOT EXISTS novafreshmart_terminal_shifts (
+      CREATE TABLE IF NOT EXISTS nntproducts_terminal_shifts (
         id VARCHAR(64) PRIMARY KEY,
         branch_id VARCHAR(64) NOT NULL,
         terminal_id VARCHAR(64) NOT NULL,
@@ -162,7 +162,7 @@ export async function initRemoteTables() {
     `);
 
     await p.query(`
-      CREATE TABLE IF NOT EXISTS novafreshmart_terminal_logs (
+      CREATE TABLE IF NOT EXISTS nntproducts_terminal_logs (
         id BIGINT AUTO_INCREMENT PRIMARY KEY,
         branch_id VARCHAR(64),
         terminal_id VARCHAR(64),
@@ -175,7 +175,7 @@ export async function initRemoteTables() {
     `);
 
     await p.query(`
-      CREATE TABLE IF NOT EXISTS novafreshmart_products (
+      CREATE TABLE IF NOT EXISTS nntproducts_products (
         id VARCHAR(64) PRIMARY KEY,
         branch_id VARCHAR(64) NOT NULL DEFAULT 'ALL',
         barcode VARCHAR(100),
@@ -195,15 +195,15 @@ export async function initRemoteTables() {
       ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
     `);
 
-    try { await p.query('ALTER TABLE novafreshmart_products ADD COLUMN is_scale_item TINYINT DEFAULT 0'); } catch(e) {}
-    try { await p.query('ALTER TABLE novafreshmart_products ADD COLUMN plu VARCHAR(50)'); } catch(e) {}
-    try { await p.query('ALTER TABLE novafreshmart_products ADD COLUMN allow_price_override TINYINT DEFAULT 1'); } catch(e) {}
-    try { await p.query('ALTER TABLE novafreshmart_products ADD COLUMN category_id VARCHAR(64)'); } catch(e) {}
-    try { await p.query('ALTER TABLE novafreshmart_products ADD COLUMN category VARCHAR(100) DEFAULT "General"'); } catch(e) {}
-    try { await p.query('ALTER TABLE novafreshmart_products ADD COLUMN expiry_date VARCHAR(50)'); } catch(e) {}
+    try { await p.query('ALTER TABLE nntproducts_products ADD COLUMN is_scale_item TINYINT DEFAULT 0'); } catch(e) {}
+    try { await p.query('ALTER TABLE nntproducts_products ADD COLUMN plu VARCHAR(50)'); } catch(e) {}
+    try { await p.query('ALTER TABLE nntproducts_products ADD COLUMN allow_price_override TINYINT DEFAULT 1'); } catch(e) {}
+    try { await p.query('ALTER TABLE nntproducts_products ADD COLUMN category_id VARCHAR(64)'); } catch(e) {}
+    try { await p.query('ALTER TABLE nntproducts_products ADD COLUMN category VARCHAR(100) DEFAULT "General"'); } catch(e) {}
+    try { await p.query('ALTER TABLE nntproducts_products ADD COLUMN expiry_date VARCHAR(50)'); } catch(e) {}
 
     await p.query(`
-      CREATE TABLE IF NOT EXISTS novafreshmart_expenses (
+      CREATE TABLE IF NOT EXISTS nntproducts_expenses (
         id VARCHAR(64) PRIMARY KEY,
         branch_id VARCHAR(64) NOT NULL DEFAULT 'BR-MAIN',
         terminal_id VARCHAR(64) NOT NULL DEFAULT 'TERM-01',
@@ -218,7 +218,7 @@ export async function initRemoteTables() {
     `);
 
     await p.query(`
-      CREATE TABLE IF NOT EXISTS novafreshmart_sales (
+      CREATE TABLE IF NOT EXISTS nntproducts_sales (
         id VARCHAR(64) PRIMARY KEY,
         branch_id VARCHAR(64) NOT NULL,
         terminal_id VARCHAR(64) NOT NULL,
@@ -247,12 +247,12 @@ export async function initRemoteTables() {
       ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
     `);
 
-    try { await p.query('ALTER TABLE novafreshmart_sales ADD COLUMN items_json LONGTEXT'); } catch(e) {}
-    try { await p.query('ALTER TABLE novafreshmart_sales ADD COLUMN sale_type VARCHAR(50) DEFAULT "SALE"'); } catch(e) {}
-    try { await p.query('ALTER TABLE novafreshmart_sales ADD COLUMN parent_invoice_id VARCHAR(100)'); } catch(e) {}
+    try { await p.query('ALTER TABLE nntproducts_sales ADD COLUMN items_json LONGTEXT'); } catch(e) {}
+    try { await p.query('ALTER TABLE nntproducts_sales ADD COLUMN sale_type VARCHAR(50) DEFAULT "SALE"'); } catch(e) {}
+    try { await p.query('ALTER TABLE nntproducts_sales ADD COLUMN parent_invoice_id VARCHAR(100)'); } catch(e) {}
 
     await p.query(`
-      CREATE TABLE IF NOT EXISTS novafreshmart_sale_items (
+      CREATE TABLE IF NOT EXISTS nntproducts_sale_items (
         id BIGINT AUTO_INCREMENT PRIMARY KEY,
         sale_id VARCHAR(64) NOT NULL,
         product_id VARCHAR(64),
@@ -266,12 +266,12 @@ export async function initRemoteTables() {
       ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
     `);
 
-    try { await p.query('ALTER TABLE novafreshmart_terminal_shifts ADD COLUMN cash_in DECIMAL(12,2) DEFAULT 0'); } catch(e) {}
-    try { await p.query('ALTER TABLE novafreshmart_terminal_shifts ADD COLUMN cash_out DECIMAL(12,2) DEFAULT 0'); } catch(e) {}
-    try { await p.query('ALTER TABLE novafreshmart_terminal_shifts ADD COLUMN discrepancy DECIMAL(12,2) DEFAULT 0'); } catch(e) {}
+    try { await p.query('ALTER TABLE nntproducts_terminal_shifts ADD COLUMN cash_in DECIMAL(12,2) DEFAULT 0'); } catch(e) {}
+    try { await p.query('ALTER TABLE nntproducts_terminal_shifts ADD COLUMN cash_out DECIMAL(12,2) DEFAULT 0'); } catch(e) {}
+    try { await p.query('ALTER TABLE nntproducts_terminal_shifts ADD COLUMN discrepancy DECIMAL(12,2) DEFAULT 0'); } catch(e) {}
 
     await p.query(`
-      CREATE TABLE IF NOT EXISTS novafreshmart_employees (
+      CREATE TABLE IF NOT EXISTS nntproducts_employees (
         id VARCHAR(64) PRIMARY KEY,
         branch_id VARCHAR(64) NOT NULL DEFAULT 'ALL',
         username VARCHAR(100) NOT NULL,
@@ -287,17 +287,17 @@ export async function initRemoteTables() {
       ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
     `);
 
-    try { await p.query('ALTER TABLE novafreshmart_employees ADD COLUMN permissions TEXT'); } catch(e) {}
-    try { await p.query('ALTER TABLE novafreshmart_employees ADD COLUMN allowed_terminals VARCHAR(255) DEFAULT "ALL"'); } catch(e) {}
-    try { await p.query('ALTER TABLE novafreshmart_employees ADD COLUMN nic VARCHAR(50)'); } catch(e) {}
-    try { await p.query('ALTER TABLE novafreshmart_employees ADD COLUMN address TEXT'); } catch(e) {}
-    try { await p.query('ALTER TABLE novafreshmart_employees ADD COLUMN salary DECIMAL(12,2) DEFAULT 0'); } catch(e) {}
-    try { await p.query('ALTER TABLE novafreshmart_employees ADD COLUMN bank_account VARCHAR(100)'); } catch(e) {}
-    try { await p.query('ALTER TABLE novafreshmart_employees ADD COLUMN updated_at DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP'); } catch(e) {}
-    try { await p.query('CREATE UNIQUE INDEX uq_emp_username ON novafreshmart_employees (username)'); } catch(e) {}
+    try { await p.query('ALTER TABLE nntproducts_employees ADD COLUMN permissions TEXT'); } catch(e) {}
+    try { await p.query('ALTER TABLE nntproducts_employees ADD COLUMN allowed_terminals VARCHAR(255) DEFAULT "ALL"'); } catch(e) {}
+    try { await p.query('ALTER TABLE nntproducts_employees ADD COLUMN nic VARCHAR(50)'); } catch(e) {}
+    try { await p.query('ALTER TABLE nntproducts_employees ADD COLUMN address TEXT'); } catch(e) {}
+    try { await p.query('ALTER TABLE nntproducts_employees ADD COLUMN salary DECIMAL(12,2) DEFAULT 0'); } catch(e) {}
+    try { await p.query('ALTER TABLE nntproducts_employees ADD COLUMN bank_account VARCHAR(100)'); } catch(e) {}
+    try { await p.query('ALTER TABLE nntproducts_employees ADD COLUMN updated_at DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP'); } catch(e) {}
+    try { await p.query('CREATE UNIQUE INDEX uq_emp_username ON nntproducts_employees (username)'); } catch(e) {}
 
     await p.query(`
-      CREATE TABLE IF NOT EXISTS novafreshmart_customers (
+      CREATE TABLE IF NOT EXISTS nntproducts_customers (
         id VARCHAR(64) PRIMARY KEY,
         branch_id VARCHAR(64) NOT NULL DEFAULT 'ALL',
         name VARCHAR(150) NOT NULL,
@@ -309,7 +309,7 @@ export async function initRemoteTables() {
     `);
 
     await p.query(`
-      CREATE TABLE IF NOT EXISTS novafreshmart_shift_handovers (
+      CREATE TABLE IF NOT EXISTS nntproducts_shift_handovers (
         id BIGINT AUTO_INCREMENT PRIMARY KEY,
         session_id VARCHAR(64) NOT NULL,
         branch_id VARCHAR(64) NOT NULL,
@@ -334,7 +334,7 @@ export async function initRemoteTables() {
     `);
 
     await p.query(`
-      CREATE TABLE IF NOT EXISTS novafreshmart_held_bills (
+      CREATE TABLE IF NOT EXISTS nntproducts_held_bills (
         id VARCHAR(64) PRIMARY KEY,
         branch_id VARCHAR(64) NOT NULL,
         terminal_id VARCHAR(64) NOT NULL,
@@ -350,7 +350,7 @@ export async function initRemoteTables() {
     `);
 
     await p.query(`
-      CREATE TABLE IF NOT EXISTS novafreshmart_promotions (
+      CREATE TABLE IF NOT EXISTS nntproducts_promotions (
         id VARCHAR(64) PRIMARY KEY,
         branch_id VARCHAR(64) NOT NULL DEFAULT 'ALL',
         name VARCHAR(255) NOT NULL,
@@ -365,7 +365,7 @@ export async function initRemoteTables() {
     `);
 
     await p.query(`
-      CREATE TABLE IF NOT EXISTS novafreshmart_promotion_items (
+      CREATE TABLE IF NOT EXISTS nntproducts_promotion_items (
         id BIGINT AUTO_INCREMENT PRIMARY KEY,
         promotion_id VARCHAR(64) NOT NULL,
         product_id VARCHAR(64) NOT NULL,
@@ -375,11 +375,11 @@ export async function initRemoteTables() {
       ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
     `);
 
-    try { await p.query('ALTER TABLE novafreshmart_promotion_items ADD COLUMN barcode VARCHAR(100)'); } catch(e) {}
-    try { await p.query('ALTER TABLE novafreshmart_customers ADD COLUMN barcode VARCHAR(100)'); } catch(e) {}
+    try { await p.query('ALTER TABLE nntproducts_promotion_items ADD COLUMN barcode VARCHAR(100)'); } catch(e) {}
+    try { await p.query('ALTER TABLE nntproducts_customers ADD COLUMN barcode VARCHAR(100)'); } catch(e) {}
 
     await p.query(`
-      CREATE TABLE IF NOT EXISTS novafreshmart_vouchers (
+      CREATE TABLE IF NOT EXISTS nntproducts_vouchers (
         id VARCHAR(64) PRIMARY KEY,
         branch_id VARCHAR(64) NOT NULL DEFAULT 'ALL',
         code VARCHAR(100) UNIQUE NOT NULL,
@@ -395,7 +395,7 @@ export async function initRemoteTables() {
     `);
 
     await p.query(`
-      CREATE TABLE IF NOT EXISTS novafreshmart_voucher_restrictions (
+      CREATE TABLE IF NOT EXISTS nntproducts_voucher_restrictions (
         id BIGINT AUTO_INCREMENT PRIMARY KEY,
         voucher_id VARCHAR(64) NOT NULL,
         restriction_type VARCHAR(50) NOT NULL,
@@ -405,7 +405,7 @@ export async function initRemoteTables() {
     `);
 
     await p.query(`
-      CREATE TABLE IF NOT EXISTS novafreshmart_categories (
+      CREATE TABLE IF NOT EXISTS nntproducts_categories (
         id VARCHAR(64) PRIMARY KEY,
         name VARCHAR(100) NOT NULL,
         color VARCHAR(50),
@@ -415,7 +415,7 @@ export async function initRemoteTables() {
     `);
 
     await p.query(`
-      CREATE TABLE IF NOT EXISTS novafreshmart_brands (
+      CREATE TABLE IF NOT EXISTS nntproducts_brands (
         id VARCHAR(64) PRIMARY KEY,
         name VARCHAR(100) NOT NULL UNIQUE,
         updated_at DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
@@ -423,7 +423,7 @@ export async function initRemoteTables() {
     `);
 
     await p.query(`
-      CREATE TABLE IF NOT EXISTS novafreshmart_suppliers (
+      CREATE TABLE IF NOT EXISTS nntproducts_suppliers (
         id VARCHAR(64) PRIMARY KEY,
         name VARCHAR(255) NOT NULL,
         contact_person VARCHAR(150),
@@ -437,7 +437,7 @@ export async function initRemoteTables() {
     `);
 
     await p.query(`
-      CREATE TABLE IF NOT EXISTS novafreshmart_settings (
+      CREATE TABLE IF NOT EXISTS nntproducts_settings (
         key_name VARCHAR(100) PRIMARY KEY,
         value_text LONGTEXT NOT NULL,
         updated_at DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
@@ -445,7 +445,7 @@ export async function initRemoteTables() {
     `);
 
     await p.query(`
-      CREATE TABLE IF NOT EXISTS novafreshmart_custom_bill_items (
+      CREATE TABLE IF NOT EXISTS nntproducts_custom_bill_items (
         id BIGINT AUTO_INCREMENT PRIMARY KEY,
         invoice_id VARCHAR(64),
         branch_id VARCHAR(64) NOT NULL DEFAULT 'BR-MAIN',
@@ -463,11 +463,11 @@ export async function initRemoteTables() {
       ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
     `);
 
-    try { await p.query('ALTER TABLE novafreshmart_custom_bill_items ADD UNIQUE KEY uq_custom_inv_item (invoice_id, branch_id, terminal_id, item_name)'); } catch(e) {}
+    try { await p.query('ALTER TABLE nntproducts_custom_bill_items ADD UNIQUE KEY uq_custom_inv_item (invoice_id, branch_id, terminal_id, item_name)'); } catch(e) {}
 
     // Purchase Orders (Purchase Bills)
     await p.query(`
-      CREATE TABLE IF NOT EXISTS novafreshmart_purchase_orders (
+      CREATE TABLE IF NOT EXISTS nntproducts_purchase_orders (
         id VARCHAR(64) PRIMARY KEY,
         supplier_id VARCHAR(64),
         status VARCHAR(50) DEFAULT 'DRAFT',
@@ -481,10 +481,10 @@ export async function initRemoteTables() {
         INDEX idx_supplier (supplier_id)
       ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
     `);
-    try { await p.query('ALTER TABLE novafreshmart_purchase_orders ADD COLUMN total_amount DECIMAL(12,2) DEFAULT 0'); } catch(e) {}
+    try { await p.query('ALTER TABLE nntproducts_purchase_orders ADD COLUMN total_amount DECIMAL(12,2) DEFAULT 0'); } catch(e) {}
 
     await p.query(`
-      CREATE TABLE IF NOT EXISTS novafreshmart_purchase_order_items (
+      CREATE TABLE IF NOT EXISTS nntproducts_purchase_order_items (
         id BIGINT AUTO_INCREMENT PRIMARY KEY,
         po_id VARCHAR(64) NOT NULL,
         product_id VARCHAR(64) NOT NULL,
@@ -496,7 +496,7 @@ export async function initRemoteTables() {
 
     // GRN (Goods Received Notes / Purchase Bills)
     await p.query(`
-      CREATE TABLE IF NOT EXISTS novafreshmart_grn (
+      CREATE TABLE IF NOT EXISTS nntproducts_grn (
         id VARCHAR(64) PRIMARY KEY,
         po_id VARCHAR(64),
         supplier_id VARCHAR(64),
@@ -511,14 +511,14 @@ export async function initRemoteTables() {
       ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
     `);
 
-    try { await p.query('ALTER TABLE novafreshmart_grn ADD COLUMN status VARCHAR(32) DEFAULT "APPROVED"'); } catch(_) {}
-    try { await p.query('ALTER TABLE novafreshmart_grn ADD COLUMN approved_by VARCHAR(100)'); } catch(_) {}
-    try { await p.query('ALTER TABLE novafreshmart_grn ADD COLUMN supplier_invoice_no VARCHAR(100)'); } catch(_) {}
-    try { await p.query('ALTER TABLE novafreshmart_grn ADD COLUMN received_by VARCHAR(100)'); } catch(_) {}
-    try { await p.query('ALTER TABLE novafreshmart_grn ADD COLUMN items_json LONGTEXT'); } catch(_) {}
+    try { await p.query('ALTER TABLE nntproducts_grn ADD COLUMN status VARCHAR(32) DEFAULT "APPROVED"'); } catch(_) {}
+    try { await p.query('ALTER TABLE nntproducts_grn ADD COLUMN approved_by VARCHAR(100)'); } catch(_) {}
+    try { await p.query('ALTER TABLE nntproducts_grn ADD COLUMN supplier_invoice_no VARCHAR(100)'); } catch(_) {}
+    try { await p.query('ALTER TABLE nntproducts_grn ADD COLUMN received_by VARCHAR(100)'); } catch(_) {}
+    try { await p.query('ALTER TABLE nntproducts_grn ADD COLUMN items_json LONGTEXT'); } catch(_) {}
 
     await p.query(`
-      CREATE TABLE IF NOT EXISTS novafreshmart_grn_items (
+      CREATE TABLE IF NOT EXISTS nntproducts_grn_items (
         id BIGINT AUTO_INCREMENT PRIMARY KEY,
         grn_id VARCHAR(64) NOT NULL,
         product_id VARCHAR(64) NOT NULL,
@@ -533,13 +533,13 @@ export async function initRemoteTables() {
       ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
     `);
 
-    try { await p.query('ALTER TABLE novafreshmart_grn_items ADD COLUMN effective_cost DECIMAL(12,2) DEFAULT 0'); } catch(_) {}
-    try { await p.query('ALTER TABLE novafreshmart_grn_items ADD COLUMN expiry_date VARCHAR(50)'); } catch(_) {}
-    try { await p.query('ALTER TABLE novafreshmart_grn_items ADD COLUMN batch_no VARCHAR(100)'); } catch(_) {}
+    try { await p.query('ALTER TABLE nntproducts_grn_items ADD COLUMN effective_cost DECIMAL(12,2) DEFAULT 0'); } catch(_) {}
+    try { await p.query('ALTER TABLE nntproducts_grn_items ADD COLUMN expiry_date VARCHAR(50)'); } catch(_) {}
+    try { await p.query('ALTER TABLE nntproducts_grn_items ADD COLUMN batch_no VARCHAR(100)'); } catch(_) {}
 
     // Customer Credit Accounts & Credit Transactions
     await p.query(`
-      CREATE TABLE IF NOT EXISTS novafreshmart_credit_accounts (
+      CREATE TABLE IF NOT EXISTS nntproducts_credit_accounts (
         id VARCHAR(64) PRIMARY KEY,
         customer_id VARCHAR(64) NOT NULL,
         credit_limit DECIMAL(12,2) DEFAULT 0,
@@ -551,7 +551,7 @@ export async function initRemoteTables() {
     `);
 
     await p.query(`
-      CREATE TABLE IF NOT EXISTS novafreshmart_credit_transactions (
+      CREATE TABLE IF NOT EXISTS nntproducts_credit_transactions (
         id BIGINT AUTO_INCREMENT PRIMARY KEY,
         account_id VARCHAR(64) NOT NULL,
         type VARCHAR(50) NOT NULL,
@@ -563,9 +563,38 @@ export async function initRemoteTables() {
       ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
     `);
 
+    await p.query(`
+      CREATE TABLE IF NOT EXISTS nntproducts_credit_payments (
+        id VARCHAR(64) PRIMARY KEY,
+        account_id VARCHAR(64) NOT NULL,
+        customer_id VARCHAR(64),
+        invoice_id VARCHAR(64),
+        invoice_no VARCHAR(100),
+        method VARCHAR(32) NOT NULL DEFAULT 'CASH',
+        amount DECIMAL(12,2) NOT NULL DEFAULT 0,
+        cheque_no VARCHAR(100),
+        bank_name VARCHAR(150),
+        branch_name VARCHAR(150),
+        cheque_date VARCHAR(50),
+        status VARCHAR(32) NOT NULL DEFAULT 'CLEARED',
+        realized_at DATETIME,
+        bounced_at DATETIME,
+        bounce_reason TEXT,
+        replaces_payment_id VARCHAR(64),
+        covered_by_payment_id VARCHAR(64),
+        notes TEXT,
+        created_by VARCHAR(100),
+        created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+        updated_at DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+        INDEX idx_cp_account (account_id),
+        INDEX idx_cp_status (status),
+        INDEX idx_cp_cheque_date (cheque_date)
+      ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+    `);
+
     // Till Transactions (Cash In, Cash Out, Expenses)
     await p.query(`
-      CREATE TABLE IF NOT EXISTS novafreshmart_session_transactions (
+      CREATE TABLE IF NOT EXISTS nntproducts_session_transactions (
         id VARCHAR(64) PRIMARY KEY,
         shift_id VARCHAR(64) NOT NULL,
         session_id INT,
@@ -581,7 +610,7 @@ export async function initRemoteTables() {
 
     // Inventory Ledger (for remote audit trail and tombstone deletes)
     await p.query(`
-      CREATE TABLE IF NOT EXISTS novafreshmart_inventory_ledger (
+      CREATE TABLE IF NOT EXISTS nntproducts_inventory_ledger (
         id BIGINT AUTO_INCREMENT PRIMARY KEY,
         product_id VARCHAR(64) NOT NULL,
         transaction_type VARCHAR(50) NOT NULL,
@@ -596,12 +625,12 @@ export async function initRemoteTables() {
       ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
     `);
 
-    try { await p.query('ALTER TABLE novafreshmart_inventory_ledger MODIFY COLUMN qty_change DECIMAL(12,4) NOT NULL DEFAULT 0'); } catch(e) {}
-    try { await p.query('ALTER TABLE novafreshmart_inventory_ledger MODIFY COLUMN balance_after DECIMAL(12,4) NOT NULL DEFAULT 0'); } catch(e) {}
+    try { await p.query('ALTER TABLE nntproducts_inventory_ledger MODIFY COLUMN qty_change DECIMAL(12,4) NOT NULL DEFAULT 0'); } catch(e) {}
+    try { await p.query('ALTER TABLE nntproducts_inventory_ledger MODIFY COLUMN balance_after DECIMAL(12,4) NOT NULL DEFAULT 0'); } catch(e) {}
 
     // Supplier Payments & Payables
     await p.query(`
-      CREATE TABLE IF NOT EXISTS novafreshmart_supplier_payments (
+      CREATE TABLE IF NOT EXISTS nntproducts_supplier_payments (
         id VARCHAR(64) PRIMARY KEY,
         supplier_id VARCHAR(64) NOT NULL,
         grn_id VARCHAR(64),
@@ -620,7 +649,7 @@ export async function initRemoteTables() {
 
     // Product Batches (Supports multiple cost prices, sale prices, and expiry dates per product)
     await p.query(`
-      CREATE TABLE IF NOT EXISTS novafreshmart_product_batches (
+      CREATE TABLE IF NOT EXISTS nntproducts_product_batches (
         id VARCHAR(64) PRIMARY KEY,
         product_id VARCHAR(64) NOT NULL,
         variant_id VARCHAR(64),
@@ -641,7 +670,7 @@ export async function initRemoteTables() {
 
     // Global Database Reset Events (Ensures resets propagate to all terminals and data never resurrects)
     await p.query(`
-      CREATE TABLE IF NOT EXISTS novafreshmart_reset_events (
+      CREATE TABLE IF NOT EXISTS nntproducts_reset_events (
         id BIGINT AUTO_INCREMENT PRIMARY KEY,
         section VARCHAR(64) NOT NULL,
         reset_at DATETIME DEFAULT CURRENT_TIMESTAMP,
@@ -653,7 +682,7 @@ export async function initRemoteTables() {
 
     // Global Deletion Tombstones (Ensures individual deleted records propagate to all terminals and data never resurrects)
     await p.query(`
-      CREATE TABLE IF NOT EXISTS novafreshmart_deleted_records (
+      CREATE TABLE IF NOT EXISTS nntproducts_deleted_records (
         id BIGINT AUTO_INCREMENT PRIMARY KEY,
         table_name VARCHAR(64) NOT NULL,
         record_id VARCHAR(255) NOT NULL,
@@ -663,26 +692,26 @@ export async function initRemoteTables() {
     `);
 
     // Ensure default branch exists
-    const [branches]: any = await p.query('SELECT id FROM novafreshmart_branches LIMIT 1');
+    const [branches]: any = await p.query('SELECT id FROM nntproducts_branches LIMIT 1');
     if (!branches || branches.length === 0) {
       await p.query(`
-        INSERT INTO novafreshmart_branches (id, name, code, address, phone)
-        VALUES ('BR-MAIN', 'Main FreshMart Branch', 'BR01', 'Nova FreshMart Main Store', '011-2345678')
+        INSERT INTO nntproducts_branches (id, name, code, address, phone)
+        VALUES ('BR-MAIN', 'Main Branch', 'BR01', 'NNT Products Main Store', '011-2345678')
       `);
       console.log('[RemoteDB] Seeded initial default branch.');
     }
 
     // Ensure default terminal exists
-    const [terms]: any = await p.query('SELECT id FROM novafreshmart_terminals LIMIT 1');
+    const [terms]: any = await p.query('SELECT id FROM nntproducts_terminals LIMIT 1');
     if (!terms || terms.length === 0) {
       await p.query(`
-        INSERT INTO novafreshmart_terminals (id, branch_id, name, status)
+        INSERT INTO nntproducts_terminals (id, branch_id, name, status)
         VALUES ('TERM-01', 'BR-MAIN', 'Touch Terminal 01', 'online')
       `);
       console.log('[RemoteDB] Seeded initial default terminal.');
     }
 
-    console.log('[RemoteDB] All Nova FreshMart tables initialized successfully.');
+    console.log('[RemoteDB] All NNT Products tables initialized successfully.');
     tablesInitialized = true;
     return true;
   } catch (err: any) {

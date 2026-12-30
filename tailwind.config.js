@@ -8,11 +8,11 @@ module.exports = {
     extend: {
       colors: {
         brand: {
-          primary: '#008B44', // Nova FreshMart Green
-          secondary: '#10B981', // Nova FreshMart Mint Leaf
-          accent: '#F97316', // Nova FreshMart Tangerine Orange
-          dark: '#0F291E', // Nova FreshMart Deep Forest
-          bg: '#F4F8F5',
+          primary: '#6BA63B', // NNT Products Leaf Green
+          secondary: '#44963D', // NNT Products Deep Leaf Green
+          accent: '#88B850', // NNT Products Bright Leaf Green
+          dark: '#1E251B', // NNT Products Charcoal Forest
+          bg: '#F4F8F1',
           surface: '#FFFFFF',
         }
       },

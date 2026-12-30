@@ -1,7 +1,7 @@
 {
-  "name": "novafreshmart-pos",
+  "name": "nnt-products-pos",
   "private": true,
-  "version": "0.2.35",
+  "version": "1.0.0",
   "main": "dist-electron/main.js",
   "scripts": {
     "dev": "vite",
@@ -11,13 +11,13 @@
     "preview": "vite preview"
   },
   "build": {
-    "appId": "com.novafreshmart.pos",
-    "productName": "Nova FreshMart",
+    "appId": "com.nntproducts.pos",
+    "productName": "NNT Products",
     "directories": {
       "output": "release"
     },
     "win": {
-      "artifactName": "Nova-FreshMart-Setup-${version}.${ext}",
+      "artifactName": "NNT-Products-Setup-${version}.${ext}",
       "target": [
         {
           "target": "nsis",
@@ -32,7 +32,7 @@
           ]
         }
       ],
-      "icon": "public/novafreshmart-exe-icon.ico",
+      "icon": "public/nnt-products-exe-icon.ico",
       "requestedExecutionLevel": "requireAdministrator"
     },
     "nsis": {
@@ -41,8 +41,8 @@
       "createDesktopShortcut": "always",
       "createStartMenuShortcut": true,
       "perMachine": true,
-      "shortcutName": "Nova FreshMart",
-      "menuCategory": "Nova FreshMart",
+      "shortcutName": "NNT Products",
+      "menuCategory": "NNT Products",
       "include": "build/installer.nsh"
     },
     "files": [
@@ -59,7 +59,7 @@
     "publish": {
       "provider": "github",
       "owner": "saadromez",
-      "repo": "novafresh",
+      "repo": "NNTPRODUCTs",
       "private": false,
       "releaseType": "release"
     }
@@ -97,6 +97,6 @@
     "recharts": "^3.10.1",
     "zustand": "^4.5.2"
   },
-  "description": "Nova FreshMart POS System",
-  "author": "Nova FreshMart Supermarket Systems"
+  "description": "NNT Products POS System",
+  "author": "NNT Products"
 }

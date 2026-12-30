@@ -4,7 +4,7 @@ import {
   Laptop, Building2, Check, X, Wifi, WifiOff, Server 
 } from 'lucide-react';
 import lunaLogo from '../assets/lunapos-logo.png';
-import novaLogo from '../assets/nova-freshmart-logo.png';
+import novaLogo from '../assets/nnt-products-logo.png';
 import { isBranchAllowed } from '../utils/branchAccess';
 
 export default function LoginSplash({ onLoginSuccess, deviceMode = 'pos' }: { onLoginSuccess: (user: any) => void; deviceMode?: string }) {
@@ -18,7 +18,7 @@ export default function LoginSplash({ onLoginSuccess, deviceMode = 'pos' }: { on
   // Terminal & Branch configuration state
   const [terminalConfig, setTerminalConfig] = useState<any>({
     current_branch_id: 'BR-MAIN',
-    current_branch_name: 'Main FreshMart Branch',
+    current_branch_name: 'Main Branch',
     current_terminal_id: 'TERM-01',
     current_terminal_name: 'Touch Terminal 01'
   });
@@ -301,7 +301,7 @@ export default function LoginSplash({ onLoginSuccess, deviceMode = 'pos' }: { on
         </div>
       </div>
 
-      {/* ── STAGE 2 & 3: Nova FreshMart Store Identity & Login Screen ── */}
+      {/* ── STAGE 2 & 3: NNT Products Store Identity & Login Screen ── */}
       <div 
         className={`relative z-10 w-full max-w-md transition-all duration-1000 ease-out ${
           splashStage === 'luna' 
@@ -309,7 +309,7 @@ export default function LoginSplash({ onLoginSuccess, deviceMode = 'pos' }: { on
             : 'opacity-100 translate-y-0 pointer-events-auto'
         }`}
       >
-        {/* Nova FreshMart Brand Logo */}
+        {/* NNT Products Brand Logo */}
         <div 
           className={`transition-all duration-1000 ease-out flex flex-col items-center ${
             splashStage === 'login' ? 'translate-y-0 scale-100 mb-6' : 'translate-y-20 scale-125'
@@ -317,10 +317,10 @@ export default function LoginSplash({ onLoginSuccess, deviceMode = 'pos' }: { on
         >
           <div className="w-24 h-24 rounded-full bg-white shadow-2xl flex items-center justify-center mb-4 relative overflow-hidden border border-emerald-100 p-2">
             <div className="absolute inset-0 bg-gradient-to-tr from-emerald-600/15 to-emerald-400/20"></div>
-            <img src={novaLogo} alt="Nova FreshMart Logo" className="w-full h-full object-contain relative z-10" />
+            <img src={novaLogo} alt="NNT Products Logo" className="w-full h-full object-contain relative z-10" />
           </div>
           <h1 className="text-3xl font-black text-slate-900 tracking-tight">
-            Nova <span className="text-emerald-600">FreshMart</span>
+            NNT <span className="text-brand-primary">Products</span>
           </h1>
           <p className="text-slate-500 font-bold tracking-widest uppercase text-[11px] mt-1 opacity-90">
             Supermarket Retail Management System
@@ -567,7 +567,7 @@ export default function LoginSplash({ onLoginSuccess, deviceMode = 'pos' }: { on
                   className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2.5 text-xs font-bold text-slate-800 outline-none focus:border-emerald-600"
                 >
                   {branches.length === 0 ? (
-                    <option value="BR-MAIN">Main FreshMart Branch</option>
+                    <option value="BR-MAIN">Main Branch</option>
                   ) : (
                     branches.map(b => (
                       <option key={b.id} value={b.id}>

@@ -23,7 +23,7 @@ export default function TitleBar() {
       style={{ WebkitAppRegion: 'drag' } as any}
     >
       <div className="flex items-center text-xs font-bold text-brand-dark tracking-wide">
-        <span className="text-brand-primary mr-1">Nova</span>FreshMart
+        <span className="text-brand-primary mr-1">NNT</span>Products
       </div>
       <div className="flex space-x-1" style={{ WebkitAppRegion: 'no-drag' } as any}>
         <button 

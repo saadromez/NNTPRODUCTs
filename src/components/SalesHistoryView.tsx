@@ -806,7 +806,7 @@ export default function SalesHistoryView({ currentUser, onClose }: any) {
                   const payload = {
                     saleType: receiptData.sale_type?.toLowerCase() || 'sale', 
                     invoiceNo: receiptData.invoiceNo,
-                    storeName: settings.storeName || 'Nova FreshMart',
+                    storeName: settings.storeName || 'NNT Products',
                     storeAddress: settings.tagline || '',
                     storePhone: settings.phone || '',
                     customerName: receiptData.customer?.name || 'Walk-in',

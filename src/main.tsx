@@ -91,7 +91,7 @@ class ErrorBoundary extends React.Component<{ children: React.ReactNode }, { has
             boxShadow: '0 20px 40px rgba(0,0,0,0.4)'
           }}>
             <h1 style={{ fontSize: '22px', fontWeight: 900, marginBottom: '12px', color: '#6EE7B7' }}>
-              Nova FreshMart POS
+              NNT Products POS
             </h1>
             <p style={{ fontSize: '14px', color: '#E2E8F0', marginBottom: '20px' }}>
               The application encountered a display issue and has safely recovered.
@@ -125,7 +125,7 @@ class ErrorBoundary extends React.Component<{ children: React.ReactNode }, { has
                 boxShadow: '0 4px 14px rgba(0,139,68,0.4)'
               }}
             >
-              Restart Nova FreshMart
+              Restart NNT Products
             </button>
           </div>
         </div>

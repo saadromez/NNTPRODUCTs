@@ -298,7 +298,7 @@ export default function RefundView({ currentUser, onSendToCart, onClose }: any) 
       const prefix = mode === 'exchange' ? 'EXC' : 'REF';
       const nowSriLanka = getSriLankaNowString();
       const finalReceipt = {
-        storeName: "Nova FreshMart",
+        storeName: "NNT Products",
         invoiceNo: prefix + "-" + String(invoiceId).padStart(4, '0'),
         date: nowSriLanka,
         items: combinedItems,

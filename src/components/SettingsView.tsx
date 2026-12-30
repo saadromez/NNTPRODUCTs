@@ -9,8 +9,8 @@ import { syncAgentPrinter, getAgentPrinters, isAgentRunning, openCashDrawerViaAg
 
 export default function SettingsView() {
   const [settings, setSettings] = useState<any>({
-    storeName: 'Nova FreshMart',
-    tagline: 'Main FreshMart Store',
+    storeName: 'NNT Products',
+    tagline: 'Main Store',
     phone: '045 2286041',
     printer: '80mm',
     printerName: '',
@@ -332,7 +332,7 @@ export default function SettingsView() {
     }
     const lines = [
       '=================================================',
-      'LUNABEE / NOVA FRESHMART - SYSTEM ERROR LOGS',
+      'NNT PRODUCTS - SYSTEM ERROR LOGS',
       `Exported: ${new Date().toLocaleString()}`,
       `Total Entries: ${errorLogsList.length}`,
       `Log File: ${logFilePath}`,
@@ -757,7 +757,7 @@ export default function SettingsView() {
           <h3 className="font-bold text-brand-dark text-lg mb-1 flex items-center gap-2">
             <ArrowDownCircle size={20} className="text-brand-primary" /> Software Update
           </h3>
-          <p className="text-xs text-gray-500 mb-5">Check for the latest version of Nova FreshMart POS and install updates.</p>
+          <p className="text-xs text-gray-500 mb-5">Check for the latest version of NNT Products POS and install updates.</p>
 
           <div className="flex items-center gap-4 flex-wrap">
             {/* Check / status button */}

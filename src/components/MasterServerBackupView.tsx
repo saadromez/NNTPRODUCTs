@@ -208,7 +208,7 @@ export default function MasterServerBackupView({ currentUser }: { currentUser?: 
       <div className="shrink-0 flex items-center justify-between px-5 py-2 bg-[#0d1424] border-b border-slate-700/50 text-[11px]">
         <div className="flex items-center gap-4">
           <span className="text-emerald-400 font-black tracking-widest uppercase flex items-center gap-1.5">
-            <Server size={13} /> Nova FreshMart — Server Node
+            <Server size={13} /> NNT Products — Server Node
           </span>
           <span className="text-slate-500">TERM-W80J · SVR02</span>
           <span className="text-slate-500">{hubInfo?.machineName || 'SVR02'}</span>
@@ -420,7 +420,7 @@ export default function MasterServerBackupView({ currentUser }: { currentUser?: 
                 {stats?.isOnline ? <Wifi size={20} className="text-emerald-400" /> : <WifiOff size={20} className="text-rose-400" />}
                 <div>
                   <p className={`font-black text-sm ${stats?.isOnline ? 'text-emerald-400' : 'text-rose-400'}`}>{stats?.isOnline ? 'Cloud Database Connected' : 'Cloud Database Offline'}</p>
-                  <p className="text-[11px] text-slate-400">sg-mariadb01.offloadsql.com · novafreshmart schema</p>
+                  <p className="text-[11px] text-slate-400">sg-mariadb01.offloadsql.com · nntproducts_* tables</p>
                 </div>
               </div>
               <div className="text-right text-xs">

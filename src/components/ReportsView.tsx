@@ -799,7 +799,7 @@ export default function ReportsView({ invoices: initialInvoices = [], products =
   // PRINT & PDF EXPORT GENERATOR
   // -------------------------------------------------------------
   const handlePrintReport = () => {
-    const storeName = settings.storeName || 'Nova FreshMart';
+    const storeName = settings.storeName || 'NNT Products';
     const storeTagline = settings.tagline || 'Supermarket Retail Management System';
     const storePhone = settings.phone || '011-2345678';
     const printTime = formatSriLankaDateTime(new Date());
@@ -1465,7 +1465,7 @@ export default function ReportsView({ invoices: initialInvoices = [], products =
           </div>
 
           <div class="footer-note">
-            Nova FreshMart Retail POS System &nbsp;•&nbsp; Confidential Internal Business Document &nbsp;•&nbsp; Page 1 of 1
+            NNT Products POS System &nbsp;•&nbsp; Confidential Internal Business Document &nbsp;•&nbsp; Page 1 of 1
           </div>
 
           <script>
@@ -1506,7 +1506,7 @@ export default function ReportsView({ invoices: initialInvoices = [], products =
               <FileText size={18} />
             </div>
             <div>
-              <h1 className="text-xl font-black text-slate-900 tracking-tight">Nova FreshMart Business Reports</h1>
+              <h1 className="text-xl font-black text-slate-900 tracking-tight">NNT Products Business Reports</h1>
               <p className="text-xs font-semibold text-slate-500">Comprehensive inventory movements, sales registries, payroll, and supplier ledgers</p>
             </div>
           </div>

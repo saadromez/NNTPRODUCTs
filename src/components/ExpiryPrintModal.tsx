@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Printer, X, AlertTriangle, Clock, Search, Calendar, CheckCircle2 } from 'lucide-react';
-import novaLogo from '../assets/nova-freshmart-logo.png';
+import novaLogo from '../assets/nnt-products-logo.png';
 
 export type ExpiryAlertItem = {
   id: string;
@@ -29,7 +29,7 @@ export default function ExpiryPrintModal({
   onClose,
   alerts,
   currentUser,
-  branchName = 'Main FreshMart Branch'
+  branchName = 'Main Branch'
 }: ExpiryPrintModalProps) {
   const [filter, setFilter] = useState<'all' | 'expired' | '1' | '7' | '30' | '90'>('all');
   const [search, setSearch] = useState('');
@@ -313,7 +313,7 @@ export default function ExpiryPrintModal({
             <div style={{ borderBottom: '2px solid #000', paddingBottom: '10px', marginBottom: '14px', display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
               <div>
                 <h1 style={{ margin: 0, fontSize: '20px', fontWeight: 'bold', textTransform: 'uppercase', letterSpacing: '1px' }}>
-                  Nova FreshMart Supermarket
+                  NNT Products
                 </h1>
                 <p style={{ margin: '3px 0 0', fontSize: '13px', fontWeight: 'bold' }}>
                   INVENTORY EXPIRY ALERT AUDIT REPORT

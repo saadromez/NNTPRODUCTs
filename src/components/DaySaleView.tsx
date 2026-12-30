@@ -511,7 +511,7 @@ export default function DaySaleView({ session, invoices = [], loadSession, loadI
       ]
     } : {
       invoiceNo: `TILL-CLOSE-SESS-${s.id}`,
-      storeName: settings.storeName || 'Nova FreshMart',
+      storeName: settings.storeName || 'NNT Products',
       storeAddress: `${settings.tagline || ''}\nSession #${s.id} | Opened: ${openedStr}`,
       storePhone: `Closed: ${closedStr}`,
       customerName: `Cashier: ${currentUser?.username || 'Cashier'}`,
@@ -552,7 +552,7 @@ export default function DaySaleView({ session, invoices = [], loadSession, loadI
       @media print { @page { margin: 0; size: 80mm auto; } body { padding: 4mm; } }
     </style></head><body>
       <div class="center">
-        <h2>${settings.storeName || 'Nova FreshMart'}</h2>
+        <h2>${settings.storeName || 'NNT Products'}</h2>
         <p>${settings.tagline || ''}</p>
         <h3 style="margin: 8px 0;">DAY-END Z-REPORT</h3>
         <p>Session #${s.id}</p>
@@ -583,7 +583,7 @@ export default function DaySaleView({ session, invoices = [], loadSession, loadI
         <br/>
         <p>Manager Signature: ____________________</p>
       </div>
-      <div class="center" style="margin-top: 20px; font-size: 10px;">Nova FreshMart Retail POS System</div>
+      <div class="center" style="margin-top: 20px; font-size: 10px;">NNT Products POS System</div>
       <script>window.onload = () => { window.print(); window.onafterprint = () => window.close(); }</script>
     </body></html>` : `<!DOCTYPE html><html><head><title>Cashier Shift Close #${s.id}</title><style>
       body { font-family: monospace; font-size: 12px; width: 300px; margin: 0 auto; padding: 10px; color: #000; }
@@ -595,7 +595,7 @@ export default function DaySaleView({ session, invoices = [], loadSession, loadI
       @media print { @page { margin: 0; size: 80mm auto; } body { padding: 4mm; } }
     </style></head><body>
       <div class="center">
-        <h2>${settings.storeName || 'Nova FreshMart'}</h2>
+        <h2>${settings.storeName || 'NNT Products'}</h2>
         <p>${settings.tagline || ''}</p>
         <h3 style="margin: 8px 0;">CASHIER SHIFT CLOSE (BLIND COUNT)</h3>
         <p>Session #${s.id}</p>
@@ -613,7 +613,7 @@ export default function DaySaleView({ session, invoices = [], loadSession, loadI
         <br/>
         <p>Manager Signature: ____________________</p>
       </div>
-      <div class="center" style="margin-top: 20px; font-size: 10px;">Nova FreshMart Retail POS System</div>
+      <div class="center" style="margin-top: 20px; font-size: 10px;">NNT Products POS System</div>
       <script>window.onload = () => { window.print(); window.onafterprint = () => window.close(); }</script>
     </body></html>`;
     const w = window.open('', '_blank', 'width=400,height=700');

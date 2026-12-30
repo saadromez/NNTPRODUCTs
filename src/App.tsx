@@ -24,16 +24,15 @@ import PromotionsView from './components/PromotionsView'
 import ExpensesView from './components/ExpensesView'
 import ExpiryAlertsView from './components/ExpiryAlertsView'
 import BranchTerminalBackoffice from './components/BranchTerminalBackoffice'
-import MasterServerBackupView from './components/MasterServerBackupView'
 import CustomItemsAuditView from './components/CustomItemsAuditView'
 import { openCashDrawerViaAgent } from './lib/printAgent'
-import novaLogo from './assets/nova-freshmart-logo.png'
+import nntLogo from './assets/nnt-products-logo.png'
 import { 
   LayoutDashboard, ShoppingCart, Users, Package, 
   Tag, FileText, AlertTriangle, ChevronDown, ChevronUp, Plus, 
   Settings, HelpCircle, LogOut, Search, Bell, Mail, ArrowUpRight,
   BarChart2, Wallet, CreditCard, DollarSign, X, Trash2, Key, RotateCcw, Building2,
-  Sparkles, Server, HardDrive, Coins
+  Sparkles, Coins
 } from 'lucide-react'
 
 function App() {
@@ -42,7 +41,6 @@ function App() {
   const [currentView, setCurrentView] = useState<string>('dashboard')
   const currentViewRef = useRef<string>(currentView)
   currentViewRef.current = currentView
-  const [deviceMode, setDeviceMode] = useState<'pos' | 'server'>('pos')
   const [terminalConfig, setTerminalConfig] = useState<any>({})
   const [products, setProducts] = useState([])
   const [session, setSession] = useState<any>(null)
@@ -85,13 +83,29 @@ function App() {
     dismissed: false,
   });
 
-  // Load device mode on mount
+  const [chequeAlertCount, setChequeAlertCount] = useState<number>(0);
+
+  const loadChequeAlerts = async () => {
+    try {
+      // @ts-ignore
+      const summary = await window.db?.invoke?.('get-cheque-alerts-summary');
+      if (summary) {
+        setChequeAlertCount(Number(summary.dueTodayCount || 0) + Number(summary.overdueCount || 0) + Number(summary.bouncedUncoveredCount || 0));
+      }
+    } catch (_) {}
+  };
+
   useEffect(() => {
-    // @ts-ignore
-    window.db?.getDeviceMode?.().then((m: string) => {
-      if (m === 'server') setDeviceMode('server');
-    }).catch(() => {});
-  }, []);
+    if (!isAuthenticated) return;
+    loadChequeAlerts();
+    const timer = setInterval(loadChequeAlerts, 60000);
+    const onChequeUpdate = () => loadChequeAlerts();
+    window.addEventListener('cheques-updated', onChequeUpdate);
+    return () => {
+      clearInterval(timer);
+      window.removeEventListener('cheques-updated', onChequeUpdate);
+    };
+  }, [isAuthenticated]);
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -281,7 +295,6 @@ function App() {
   const canAccessPromotions = isAdmin || isManager || userPerms.includes('Settings') || userPerms.includes('Promotions');
 
   const canAccessBranches = isAdmin || isManager || userPerms.includes('Settings') || userPerms.includes('Branches') || userPerms.includes('View Shift Data');
-  const canAccessBackupHub = isAdmin || isManager || userPerms.includes('Settings') || userPerms.includes('Backup Hub');
 
   const canAccessReports = isAdmin || isManager || userPerms.includes('Reports');
   const canAccessAnalytics = isAdmin || isManager || userPerms.includes('Reports');
@@ -293,7 +306,7 @@ function App() {
 
   const showInventorySection = canAccessProducts || canAccessCustomItems || canAccessLedger || canAccessPurchasing || canAccessExpiry || canAccessSuppliers;
   const showCustomersSection = canAccessCustomers || canAccessCredit || canAccessVouchers || canAccessPromotions;
-  const showCloudSection = canAccessBranches || canAccessBackupHub;
+  const showCloudSection = canAccessBranches;
   const showFinanceSection = canAccessReports || canAccessAnalytics || canAccessExpenses;
   const showAdminSection = canAccessStaff || canAccessUsers || canAccessSettings;
 
@@ -318,7 +331,6 @@ function App() {
     if (currentView === 'promotions' && !canAccessPromotions) setCurrentView('pos');
     if (currentView === 'suppliers' && !canAccessSuppliers) setCurrentView('pos');
     if (currentView === 'branches' && !canAccessBranches) setCurrentView('pos');
-    if (currentView === 'server_backup' && !canAccessBackupHub) setCurrentView('pos');
   }, [currentView, currentUser, isAuthenticated]);
 
   const loadBatches = async () => {
@@ -628,16 +640,13 @@ function App() {
     return (
       <div className="h-screen flex flex-col pt-8 relative bg-brand-bg">
         <TitleBar />
-        <LoginSplash deviceMode={deviceMode} onLoginSuccess={(u) => { 
+        <LoginSplash onLoginSuccess={(u) => { 
           setCurrentUser(u); 
           setIsAuthenticated(true);
           const role = (u?.role || '').toLowerCase();
           const perms: string[] = Array.isArray(u?.permissions) ? u.permissions : [];
-          const hasBackoffice = (role === 'admin' || role === 'manager') || perms.some((p: string) => ['Reports', 'Inventory', 'Settings', 'Users', 'Suppliers', 'GRN', 'Branches', 'Backup Hub', 'Dashboard', 'View Invoices', 'Refunds', 'Customers'].includes(p));
-          // Server mode always lands on backup hub
-          if (deviceMode === 'server') {
-            setCurrentView('server_backup');
-          } else if (role === 'cashier' || !hasBackoffice) {
+          const hasBackoffice = (role === 'admin' || role === 'manager') || perms.some((p: string) => ['Reports', 'Inventory', 'Settings', 'Users', 'Suppliers', 'GRN', 'Branches', 'Dashboard', 'View Invoices', 'Refunds', 'Customers'].includes(p));
+          if (role === 'cashier' || !hasBackoffice) {
             setCurrentView('pos');
           } else {
             setCurrentView('dashboard');
@@ -710,50 +719,38 @@ function App() {
         {/* Sidebar header with logo */}
         <div
           className="relative shrink-0 flex flex-col items-center border-b border-slate-200 px-4 py-5 gap-0 overflow-hidden"
-          style={{ background: 'linear-gradient(160deg, #092015 0%, #112A1D 60%, #173827 100%)' }}
+          style={{ background: 'linear-gradient(160deg, #161C14 0%, #1F2A1B 60%, #263621 100%)' }}
         >
-          <div className="pointer-events-none absolute inset-0" style={{ background: 'radial-gradient(ellipse at 50% 0%, rgba(16,185,129,0.25) 0%, transparent 70%)' }} />
+          <div className="pointer-events-none absolute inset-0" style={{ background: 'radial-gradient(ellipse at 50% 0%, rgba(136,184,80,0.28) 0%, transparent 70%)' }} />
           <div className="relative flex w-full items-center justify-between">
             <div className="flex items-center gap-3">
               <div style={{
-                width: 44, height: 44, borderRadius: '50%', flexShrink: 0,
-                background: 'rgba(255,255,255,0.07)', border: '1.5px solid rgba(255,255,255,0.14)',
-                boxShadow: '0 0 18px rgba(0,139,68,0.35)', display: 'flex', alignItems: 'center', justifyContent: 'center',
+                width: 44, height: 44, borderRadius: '14px', flexShrink: 0,
+                background: '#FFFFFF', border: '1.5px solid rgba(136,184,80,0.55)',
+                boxShadow: '0 0 18px rgba(107,166,59,0.35)', display: 'flex', alignItems: 'center', justifyContent: 'center',
+                padding: '3px',
               }}>
-                <img src={novaLogo} alt="logo" style={{ width: 34, height: 34, objectFit: 'contain', borderRadius: '50%' }} onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }} />
+                <img src={nntLogo} alt="NNT Products" style={{ width: '100%', height: '100%', objectFit: 'contain' }} onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }} />
               </div>
               <div className="min-w-0">
-                <p className="truncate text-sm font-bold leading-tight" style={{ color: '#FCD34D', letterSpacing: '0.04em' }}>Nova FreshMart</p>
-                <p className="text-[10px] font-medium tracking-widest uppercase" style={{ color: 'rgba(110,231,183,0.85)' }}>Back Office Manager</p>
+                <p className="truncate text-sm font-bold leading-tight" style={{ color: '#A3D96C', letterSpacing: '0.04em' }}>NNT Products</p>
+                <p className="text-[10px] font-medium tracking-widest uppercase" style={{ color: 'rgba(255,255,255,0.72)' }}>Back Office Manager</p>
               </div>
             </div>
           </div>
-          <div className="mt-3 w-full h-px" style={{ background: 'linear-gradient(90deg, transparent, rgba(252,211,77,0.35), transparent)' }} />
+          <div className="mt-3 w-full h-px" style={{ background: 'linear-gradient(90deg, transparent, rgba(136,184,80,0.45), transparent)' }} />
         </div>
 
-        {/* Back to POS button — hidden in server mode */}
-        {deviceMode !== 'server' && (
+        {/* Launch POS button */}
         <div className="shrink-0 p-3 pb-2">
           <button 
             onClick={() => setCurrentView('pos')} 
-            className="flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 px-4 py-3 text-sm font-black text-white transition-all transform hover:scale-[1.02] shadow-md shadow-emerald-600/30 cursor-pointer"
+            className="flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#6BA63B] to-[#44963D] hover:from-[#5D9431] hover:to-[#3A8234] px-4 py-3 text-sm font-black text-white transition-all transform hover:scale-[1.02] shadow-md shadow-[#6BA63B]/30 cursor-pointer"
           >
             <ShoppingCart size={18} />
             <span>Launch POS Terminal</span>
           </button>
         </div>
-        )}
-        {deviceMode === 'server' && (
-          <div className="shrink-0 px-3 pt-3 pb-1">
-            <div className="flex items-center gap-2 bg-amber-500/10 border border-amber-500/30 rounded-xl px-3 py-2">
-              <Server size={14} className="text-amber-400 shrink-0" />
-              <div>
-                <p className="text-[10px] font-black text-amber-300 uppercase tracking-wider">Server & Backup Mode</p>
-                <p className="text-[9px] text-amber-400/70 font-medium">TERM-W80J · SVR02</p>
-              </div>
-            </div>
-          </div>
-        )}
 
         <nav className="flex-1 min-h-0 overflow-y-auto space-y-0.5 p-3 pt-0">
           
@@ -784,7 +781,7 @@ function App() {
             <>
               <NavSection label="Customers & Credit" />
               {canAccessCustomers && <NavItem icon={Users} label="Customers & Loyalty" id="customers" />}
-              {canAccessCredit && <NavItem icon={CreditCard} label="Credit Accounts" id="credit" />}
+              {canAccessCredit && <NavItem icon={CreditCard} label="Credit & Cheques" id="credit" badge={chequeAlertCount > 0 ? `${chequeAlertCount} Due` : undefined} />}
               {canAccessVouchers && <NavItem icon={Tag} label="Vouchers & Gifts" id="vouchers" />}
               {canAccessPromotions && <NavItem icon={Tag} label="Promotions & Offers" id="promotions" />}
             </>
@@ -795,7 +792,6 @@ function App() {
             <>
               <NavSection label="Multi-Branch & Cloud" />
               {canAccessBranches && <NavItem icon={Building2} label="Branches & Terminals" id="branches" badge="Live" />}
-              {canAccessBackupHub && <NavItem icon={Server} label="Master Server & Backups" id="server_backup" badge="Hub" />}
             </>
           )}
 
@@ -862,26 +858,6 @@ function App() {
             <LogOut size={18} />
             <span>Logout</span>
           </button>
-          {/* Device Mode Toggle — only visible on SVR02 (TERM-W80J) */}
-          {(deviceMode === 'server' || terminalConfig?.current_terminal_id === 'TERM-W80J') && (
-            <button
-              onClick={async () => {
-                const next = deviceMode === 'server' ? 'pos' : 'server';
-                // @ts-ignore
-                await window.db?.setDeviceMode?.(next);
-                setDeviceMode(next as any);
-                if (next === 'server') setCurrentView('server_backup');
-              }}
-              className={`flex w-full items-center gap-2 rounded-lg px-3 py-2 text-xs font-bold transition-colors mt-1 ${
-                deviceMode === 'server'
-                  ? 'text-amber-700 hover:bg-amber-50'
-                  : 'text-slate-400 hover:bg-slate-50'
-              }`}
-            >
-              <Server size={14} />
-              <span>{deviceMode === 'server' ? 'Exit Server Mode' : 'Enable Server Mode'}</span>
-            </button>
-          )}
         </div>
       </aside>
 
@@ -1007,7 +983,6 @@ function App() {
           {currentView === 'cash_movements' && <DaySaleView session={session} invoices={invoices} loadSession={loadSession} loadInvoices={loadInvoices} currentUser={currentUser} initialTab="movements" />}
           {currentView === 'sales_history' && canAccessInvoices && <SalesHistoryView currentUser={currentUser} />}
           {currentView === 'branches' && canAccessBranches && <BranchTerminalBackoffice currentUser={currentUser} />}
-          {currentView === 'server_backup' && canAccessBackupHub && <MasterServerBackupView currentUser={currentUser} />}
           {currentView === 'custom_items' && canAccessCustomItems && <CustomItemsAuditView currentUser={currentUser} />}
           {currentView === 'products' && canAccessProducts && <ProductsView products={products} loadProducts={loadProducts} currentUser={currentUser} />}
 

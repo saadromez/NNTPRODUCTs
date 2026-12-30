@@ -361,12 +361,12 @@ export default function POS({ currentUser, onUserChange, onExitToBackoffice, onN
       current_terminal_id: 'TERM-01',
       current_terminal_name: 'Touch Terminal 01',
       current_branch_id: 'BR-MAIN',
-      current_branch_name: 'Main FreshMart Branch'
+      current_branch_name: 'Main Branch'
     };
   });
 
   const [settings, setSettings] = useState<any>({
-    storeName: 'Nova FreshMart',
+    storeName: 'NNT Products',
     tagline: 'Fresh Quality Daily'
   });
 
@@ -1779,7 +1779,7 @@ export default function POS({ currentUser, onUserChange, onExitToBackoffice, onN
 
     const payload = {
       invoiceNo: String(data.invoiceNo),
-      storeName: settings.storeName || 'Nova FreshMart',
+      storeName: settings.storeName || 'NNT Products',
       storeAddress: settings.tagline || '',
       storePhone: settings.phone || '',
       customerName: data.customer?.name || (typeof data.customer === 'string' ? data.customer : 'Walk-in'),
@@ -1797,7 +1797,7 @@ export default function POS({ currentUser, onUserChange, onExitToBackoffice, onN
       change: changeAmt,
       balance: 0,
       headerText: '',
-      footerText: settings.footerMsg || 'Thank you for shopping at Nova FreshMart!',
+      footerText: settings.footerMsg || 'Thank you for shopping at NNT Products!',
       logoUrl: settings.invoiceLogo || '',
       barcodeData: String(data.invoiceNo),
       saleType: data.saleType || 'sale',
@@ -1901,7 +1901,7 @@ export default function POS({ currentUser, onUserChange, onExitToBackoffice, onN
         customerName: activeCustomer?.name || 'Walk-in',
         saleType,
         parentInvoiceId: (cart as any).parentInvoiceId,
-        claimedPoints: checkoutData?.claimedPoints || activeCustomer?.claimed_points_this_tx || 0,
+        claimedPoints: Number(checkoutData?.claimedPoints || cart.redeemedLoyaltyPoints || activeCustomer?.claimed_points_this_tx || 0),
         pricingType,
         orderType: 'retail',
         cashPaid: computedCashPaid,
@@ -1914,9 +1914,14 @@ export default function POS({ currentUser, onUserChange, onExitToBackoffice, onN
 
       playBeep(2400, 0.15);
 
+      const effectiveClaimedPoints = Number(checkoutData?.claimedPoints || cart.redeemedLoyaltyPoints || activeCustomer?.claimed_points_this_tx || 0);
+      const effectivePointsDiscount = Number(checkoutData?.pointsDiscount || cart.loyaltyDiscountAmount || 0);
+      const isLoyaltyActive = settings.loyalty_enabled !== false && settings.loyalty_enabled !== 'false';
+      const computedEarnedPoints = total > 0 && isLoyaltyActive ? Math.floor((total / 100) * (Number(settings.loyalty_points_per_100) || 1)) : 0;
+
       const receipt: any = {
         invoiceNo: String(invoiceId).padStart(5, '0'),
-        storeName: settings.storeName || 'Nova FreshMart',
+        storeName: settings.storeName || 'NNT Products',
         storeAddress: settings.tagline || '',
         storePhone: settings.phone || '',
         customerName: activeCustomer?.name || 'Walk-in Customer',
@@ -1942,10 +1947,10 @@ export default function POS({ currentUser, onUserChange, onExitToBackoffice, onN
         sale_type: saleType,
         parent_invoice_id: (cart as any).parentInvoiceId,
         parentInvoiceId: (cart as any).parentInvoiceId,
-        claimedPoints: checkoutData?.claimedPoints || 0,
-        pointsDiscount: checkoutData?.pointsDiscount || 0,
-        earnedPoints: total > 0 && settings.loyalty_enabled !== false ? Math.floor((total / 100) * (Number(settings.loyalty_points_per_100) || 1)) : 0,
-        customerNewPoints: activeCustomer ? Math.max(0, (activeCustomer.points || 0) + (total > 0 && settings.loyalty_enabled !== false ? Math.floor((total / 100) * (Number(settings.loyalty_points_per_100) || 1)) : 0) - (checkoutData?.claimedPoints || 0)) : 0,
+        claimedPoints: effectiveClaimedPoints,
+        pointsDiscount: effectivePointsDiscount,
+        earnedPoints: computedEarnedPoints,
+        customerNewPoints: activeCustomer ? Math.max(0, (Number(activeCustomer.points) || 0) + computedEarnedPoints - effectiveClaimedPoints) : 0,
         items: itemsSnapshot.map(i => ({
           name: i.name,
           quantity: i.quantity,
@@ -2052,7 +2057,7 @@ export default function POS({ currentUser, onUserChange, onExitToBackoffice, onN
           </div>
           <div>
             <div className="flex items-center gap-2">
-              <span className="text-sm font-black tracking-wide text-slate-900">Nova FreshMart</span>
+              <span className="text-sm font-black tracking-wide text-slate-900">NNT Products</span>
               <span className="text-[9px] bg-emerald-100 text-emerald-800 font-black px-2 py-0.5 rounded-full border border-emerald-300">
                 POS TERMINAL
               </span>
@@ -4472,7 +4477,7 @@ export default function POS({ currentUser, onUserChange, onExitToBackoffice, onN
               <input 
                 id="voucher-input"
                 type="text" 
-                placeholder="e.g. NOVA100" 
+                placeholder="e.g. NNT100" 
                 value={voucherCode} 
                 onChange={e => {
                   setVoucherCode(e.target.value.toUpperCase());

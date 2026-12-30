@@ -451,7 +451,7 @@ export function initLocalSchema(db: Database.Database) {
   };
 
   getConfig('current_branch_id', 'BR-MAIN');
-  getConfig('current_branch_name', 'Main FreshMart Branch');
+  getConfig('current_branch_name', 'Main Branch');
   getConfig('current_terminal_id', 'TERM-01');
   getConfig('current_terminal_name', 'Touch Terminal 01');
   getConfig('is_backoffice', 'false');
@@ -462,7 +462,7 @@ export function initLocalSchema(db: Database.Database) {
   if (branchCount.cnt === 0) {
     db.prepare(`
       INSERT INTO branches (id, name, code, address, phone)
-      VALUES ('BR-MAIN', 'Main FreshMart Branch', 'BR01', 'Nova FreshMart Main Store', '011-2345678')
+      VALUES ('BR-MAIN', 'Main Branch', 'BR01', 'NNT Products Main Store', '011-2345678')
     `).run();
   }
 
@@ -505,7 +505,7 @@ async function pushUnsyncedProducts(db: Database.Database, pool: any, allowFullS
     let remoteProdCount = 0;
     const localProdCount: any = db.prepare('SELECT COUNT(*) as cnt FROM products').get();
     if (allowFullSeed) {
-      const [remoteProdCountRows]: any = await pool.query('SELECT COUNT(*) as cnt FROM novafreshmart_products');
+      const [remoteProdCountRows]: any = await pool.query('SELECT COUNT(*) as cnt FROM nntproducts_products');
       remoteProdCount = Number(remoteProdCountRows?.[0]?.cnt || 0);
       shouldPushAll = remoteProdCount === 0 && (localProdCount?.cnt || 0) > 0;
     }
@@ -529,7 +529,7 @@ async function pushUnsyncedProducts(db: Database.Database, pool: any, allowFullS
       const cleanBarcode = p.barcode ? String(p.barcode).trim() : '';
       try {
         await pool.query(`
-          INSERT INTO novafreshmart_products (
+          INSERT INTO nntproducts_products (
             id, branch_id, barcode, name, category, category_id, price, wholesale_price, cost_price, stock, unit, is_scale_item, plu, allow_price_override, expiry_date, is_active
           ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1)
           ON DUPLICATE KEY UPDATE
@@ -569,7 +569,7 @@ async function pushUnsyncedProducts(db: Database.Database, pool: any, allowFullS
 
         if (!shouldPushAll && cleanBarcode) {
           await pool.query(`
-            UPDATE novafreshmart_products
+            UPDATE nntproducts_products
             SET branch_id = ?, name = ?, category = ?, category_id = ?, price = ?, wholesale_price = ?, cost_price = ?,
                 unit = ?, is_scale_item = ?, plu = ?, allow_price_override = ?, expiry_date = ?, updated_at = NOW()
             WHERE TRIM(barcode) = ? AND id != ? AND is_active = 1
@@ -598,7 +598,7 @@ async function pushUnsyncedProducts(db: Database.Database, pool: any, allowFullS
         console.warn('[Sync] Failed to push product', p.id, p.name, ':', prodErr.message);
       }
     }
-    await pool.query("INSERT INTO novafreshmart_settings (key_name, value_text, updated_at) VALUES ('catalog_last_updated', NOW(), NOW()) ON DUPLICATE KEY UPDATE value_text = NOW(), updated_at = NOW()").catch(() => {});
+    await pool.query("INSERT INTO nntproducts_settings (key_name, value_text, updated_at) VALUES ('catalog_last_updated', NOW(), NOW()) ON DUPLICATE KEY UPDATE value_text = NOW(), updated_at = NOW()").catch(() => {});
   } catch (err) {
     console.warn('[Sync] Could not push products to remote:', err);
   }
@@ -650,7 +650,7 @@ export async function pushUnsyncedData(db: Database.Database) {
       }
 
       await pool.query(`
-        INSERT INTO novafreshmart_sales (
+        INSERT INTO nntproducts_sales (
           id, branch_id, terminal_id, shift_id, invoice_no, cashier,
           order_type, table_no, customer_name, customer_phone, pricing_type,
           subtotal, discount, tax, total, payment_method,
@@ -707,7 +707,7 @@ export async function pushUnsyncedData(db: Database.Database) {
           const invTerm = inv.terminal_id || terminalId;
           const stubShiftId = `SH-${invBranch}-${invTerm}-${inv.session_id}`;
           await pool.query(`
-            INSERT IGNORE INTO novafreshmart_terminal_shifts (
+            INSERT IGNORE INTO nntproducts_terminal_shifts (
               id, branch_id, terminal_id, username, opened_at, status
             ) VALUES (?, ?, ?, ?, ?, 'open')
           `, [
@@ -723,7 +723,7 @@ export async function pushUnsyncedData(db: Database.Database) {
       // Insert sale items into remote
       for (const item of cartItems) {
         await pool.query(`
-          INSERT INTO novafreshmart_sale_items (
+          INSERT INTO nntproducts_sale_items (
             sale_id, product_id, name, price, quantity, discount, subtotal, unit
           ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
         `, [
@@ -744,7 +744,7 @@ export async function pushUnsyncedData(db: Database.Database) {
         if (item.id || item.barcode) {
           try {
             await pool.query(`
-              UPDATE novafreshmart_products 
+              UPDATE nntproducts_products 
               SET stock = GREATEST(0, stock - ?), updated_at = NOW() 
               WHERE id = ? OR (barcode = ? AND barcode IS NOT NULL AND barcode != '')
             `, [qtyDelta, String(item.id || ''), String(item.barcode || '')]);
@@ -762,7 +762,7 @@ export async function pushUnsyncedData(db: Database.Database) {
     if (unsyncedInvoices.length > 0) {
       try {
         await pool.query(`
-          INSERT INTO novafreshmart_settings (key_name, value_text, updated_at)
+          INSERT INTO nntproducts_settings (key_name, value_text, updated_at)
           VALUES ('catalog_last_updated', NOW(), NOW())
           ON DUPLICATE KEY UPDATE value_text = NOW(), updated_at = NOW()
         `);
@@ -792,7 +792,7 @@ export async function pushUnsyncedData(db: Database.Database) {
     if (!isServerModePush) {
       try {
         const [remIdRows]: any = await pool.query(
-          'SELECT id FROM novafreshmart_terminal_shifts WHERE terminal_id = ? AND opened_at >= DATE_SUB(NOW(), INTERVAL 7 DAY)',
+          'SELECT id FROM nntproducts_terminal_shifts WHERE terminal_id = ? AND opened_at >= DATE_SUB(NOW(), INTERVAL 7 DAY)',
           [currentTermId]
         );
         if (Array.isArray(remIdRows)) {
@@ -882,7 +882,7 @@ export async function pushUnsyncedData(db: Database.Database) {
       const discrepancy = freshOpen || !hasActualCount ? 0 : Number((Number(freshActual || freshClosing || 0)) - expectedCash);
 
       await pool.query(`
-        INSERT INTO novafreshmart_terminal_shifts (
+        INSERT INTO nntproducts_terminal_shifts (
           id, branch_id, terminal_id, username, opened_at, closed_at,
           opening_cash, expected_cash, closing_cash,
           cash_sales, card_sales, other_sales, total_sales,
@@ -959,7 +959,7 @@ export async function pushUnsyncedData(db: Database.Database) {
         if (latestClosed?.closed_at) {
           const closedRemoteId = latestClosed.remote_id || `SH-${latestClosed.branch_id || branchId}-${latestClosed.terminal_id || currentTermId}-${latestClosed.id}`;
           await pool.query(`
-            UPDATE novafreshmart_terminal_shifts
+            UPDATE nntproducts_terminal_shifts
             SET status = 'closed', closed_at = COALESCE(closed_at, ?)
             WHERE terminal_id = ? AND LOWER(status) = 'open' AND id = ?
           `, [latestClosed.closed_at, currentTermId, closedRemoteId]);
@@ -968,7 +968,7 @@ export async function pushUnsyncedData(db: Database.Database) {
         const activeRemoteId = localOpenRow.remote_id || `SH-${localOpenRow.branch_id || branchId}-${localOpenRow.terminal_id || currentTermId}-${localOpenRow.id}`;
         if (localOpenRow.opened_at) {
           await pool.query(`
-            UPDATE novafreshmart_terminal_shifts
+            UPDATE nntproducts_terminal_shifts
             SET status = 'closed', closed_at = COALESCE(closed_at, ?)
             WHERE terminal_id = ? AND LOWER(status) = 'open' AND id != ? AND opened_at < ?
           `, [getSriLankaNowString(), currentTermId, activeRemoteId, localOpenRow.opened_at]);
@@ -998,7 +998,7 @@ export async function pushUnsyncedData(db: Database.Database) {
         const txRemoteId = tx.remote_id || `STX-${term}-${tx.id}-${Date.now()}`;
 
         await pool.query(`
-          INSERT INTO novafreshmart_session_transactions (
+          INSERT INTO nntproducts_session_transactions (
             id, shift_id, session_id, terminal_id, type, amount, notes, created_at
           ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
           ON DUPLICATE KEY UPDATE
@@ -1031,7 +1031,7 @@ export async function pushUnsyncedData(db: Database.Database) {
   for (const h of unsyncedHandovers) {
     try {
       await pool.query(`
-        INSERT INTO novafreshmart_shift_handovers (
+        INSERT INTO nntproducts_shift_handovers (
           session_id, branch_id, terminal_id, outgoing_cashier, incoming_cashier,
           shift_started_at, handover_time, bills_count, cash_sales, card_sales, other_sales,
           total_sales, opening_float, expected_drawer_cash, counted_cash, cash_variance,
@@ -1066,7 +1066,7 @@ export async function pushUnsyncedData(db: Database.Database) {
   // 4. Update terminal heartbeat on remote
   try {
     await pool.query(`
-      INSERT INTO novafreshmart_terminals (
+      INSERT INTO nntproducts_terminals (
         id, branch_id, name, last_active_at, last_sync_at, status
       ) VALUES (?, ?, ?, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, 'online')
       ON DUPLICATE KEY UPDATE
@@ -1097,7 +1097,7 @@ export async function pushUnsyncedData(db: Database.Database) {
     for (const t of localTerms) {
       if (deletedTermIds.has(String(t.id))) continue;
       await pool.query(`
-        INSERT INTO novafreshmart_terminals (id, branch_id, name, status, is_active)
+        INSERT INTO nntproducts_terminals (id, branch_id, name, status, is_active)
         VALUES (?, ?, ?, 'online', 1)
         ON DUPLICATE KEY UPDATE
           branch_id = VALUES(branch_id),
@@ -1125,7 +1125,7 @@ export async function pushUnsyncedData(db: Database.Database) {
       if (deletedUserIds.has(empRemoteId) || (deletedUserIds.has(String(u.username)) && u.username.toLowerCase() !== 'admin')) continue;
       const permsStr = u.role === 'Admin' ? ALL_ADMIN_PERMS : (typeof u.permissions === 'string' ? u.permissions : JSON.stringify(u.permissions || ['POS']));
       await pool.query(`
-        INSERT INTO novafreshmart_employees (
+        INSERT INTO nntproducts_employees (
           id, branch_id, username, pin, role, name, phone, permissions, allowed_terminals, nic, address, salary, bank_account, is_active, updated_at
         ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, COALESCE(?, NOW()))
         ON DUPLICATE KEY UPDATE
@@ -1167,7 +1167,7 @@ export async function pushUnsyncedData(db: Database.Database) {
         if (!st.name) continue;
         const empId = `STAFF-${st.id}`;
         await pool.query(`
-          INSERT INTO novafreshmart_employees (
+          INSERT INTO nntproducts_employees (
             id, branch_id, username, pin, role, name, phone, permissions, allowed_terminals, nic, salary, is_active
           ) VALUES (?, 'ALL', ?, '1234', 'Cashier', ?, ?, '["POS"]', 'ALL', ?, ?, 1)
           ON DUPLICATE KEY UPDATE
@@ -1196,7 +1196,7 @@ export async function pushUnsyncedData(db: Database.Database) {
       }
 
       await pool.query(`
-        INSERT INTO novafreshmart_promotions (
+        INSERT INTO nntproducts_promotions (
           id, branch_id, name, start_date, end_date, discount_type, discount_value, status, updated_at
         ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP)
         ON DUPLICATE KEY UPDATE
@@ -1221,10 +1221,10 @@ export async function pushUnsyncedData(db: Database.Database) {
 
       // Push promotion items with product barcode
       const promoItems: any[] = db.prepare('SELECT pi.*, p.barcode FROM promotion_items pi LEFT JOIN products p ON p.id = pi.product_id WHERE pi.promotion_id = ?').all(p.id);
-      await pool.query('DELETE FROM novafreshmart_promotion_items WHERE promotion_id = ?', [promoRemoteId]);
+      await pool.query('DELETE FROM nntproducts_promotion_items WHERE promotion_id = ?', [promoRemoteId]);
       for (const it of promoItems) {
         await pool.query(`
-          INSERT INTO novafreshmart_promotion_items (promotion_id, product_id, barcode, required_qty)
+          INSERT INTO nntproducts_promotion_items (promotion_id, product_id, barcode, required_qty)
           VALUES (?, ?, ?, ?)
         `, [promoRemoteId, String(it.product_id), it.barcode || '', Number(it.required_qty || 1)]);
       }
@@ -1241,7 +1241,7 @@ export async function pushUnsyncedData(db: Database.Database) {
     for (const c of localCustomers) {
       const custRemoteId = c.remote_id || `CUST-${c.id}`;
       await pool.query(`
-        INSERT INTO novafreshmart_customers (
+        INSERT INTO nntproducts_customers (
           id, branch_id, name, phone, points, credit_balance, barcode
         ) VALUES (?, ?, ?, ?, ?, ?, ?)
         ON DUPLICATE KEY UPDATE
@@ -1271,7 +1271,7 @@ export async function pushUnsyncedData(db: Database.Database) {
     for (const v of localVouchers) {
       const vRemoteId = v.remote_id || `VOUCH-${v.id}`;
       await pool.query(`
-        INSERT INTO novafreshmart_vouchers (
+        INSERT INTO nntproducts_vouchers (
           id, branch_id, code, name, type, amount, claimed_amount, expiry_date, status, updated_at
         ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP)
         ON DUPLICATE KEY UPDATE
@@ -1295,10 +1295,10 @@ export async function pushUnsyncedData(db: Database.Database) {
       ]);
 
       const restrs: any[] = db.prepare('SELECT * FROM voucher_restrictions WHERE voucher_id = ?').all(v.id);
-      await pool.query('DELETE FROM novafreshmart_voucher_restrictions WHERE voucher_id = ?', [vRemoteId]);
+      await pool.query('DELETE FROM nntproducts_voucher_restrictions WHERE voucher_id = ?', [vRemoteId]);
       for (const r of restrs) {
         await pool.query(`
-          INSERT INTO novafreshmart_voucher_restrictions (voucher_id, restriction_type, target_id)
+          INSERT INTO nntproducts_voucher_restrictions (voucher_id, restriction_type, target_id)
           VALUES (?, ?, ?)
         `, [vRemoteId, r.type || r.restriction_type || 'CATEGORY', String(r.target_id)]);
       }
@@ -1314,13 +1314,13 @@ export async function pushUnsyncedData(db: Database.Database) {
     const localCats: any[] = db.prepare('SELECT * FROM categories').all();
     for (const cat of localCats) {
       if (!cat.name || !cat.name.trim()) continue;
-      const [existing]: any = await pool.query('SELECT id FROM novafreshmart_categories WHERE LOWER(TRIM(name)) = LOWER(TRIM(?)) LIMIT 1', [cat.name]);
+      const [existing]: any = await pool.query('SELECT id FROM nntproducts_categories WHERE LOWER(TRIM(name)) = LOWER(TRIM(?)) LIMIT 1', [cat.name]);
       if (existing && existing.length > 0) {
-        await pool.query('UPDATE novafreshmart_categories SET color = ?, icon = ? WHERE id = ?', [cat.color || '', cat.icon || '', existing[0].id]);
+        await pool.query('UPDATE nntproducts_categories SET color = ?, icon = ? WHERE id = ?', [cat.color || '', cat.icon || '', existing[0].id]);
       } else {
         const catRemoteId = cat.remote_id || `CAT-${cat.id}-${Math.floor(Math.random() * 1000)}`;
         await pool.query(`
-          INSERT INTO novafreshmart_categories (id, name, color, icon)
+          INSERT INTO nntproducts_categories (id, name, color, icon)
           VALUES (?, ?, ?, ?)
         `, [catRemoteId, cat.name, cat.color || '', cat.icon || '']);
         db.prepare('UPDATE categories SET remote_id = ? WHERE id = ?').run(catRemoteId, cat.id);
@@ -1337,7 +1337,7 @@ export async function pushUnsyncedData(db: Database.Database) {
     for (const b of localBrands) {
       if (!b.name || !b.name.trim()) continue;
       await pool.query(`
-        INSERT INTO novafreshmart_brands (id, name, updated_at)
+        INSERT INTO nntproducts_brands (id, name, updated_at)
         VALUES (?, ?, NOW())
         ON DUPLICATE KEY UPDATE name = VALUES(name), updated_at = NOW()
       `, [String(b.id), b.name.trim()]);
@@ -1352,7 +1352,7 @@ export async function pushUnsyncedData(db: Database.Database) {
     for (const exp of localExpenses) {
       const expRemoteId = exp.remote_id || `EXP-${branchId}-${terminalId}-${exp.id}`;
       await pool.query(`
-        INSERT INTO novafreshmart_expenses (
+        INSERT INTO nntproducts_expenses (
           id, branch_id, terminal_id, amount, category, description, created_by, date
         ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
         ON DUPLICATE KEY UPDATE
@@ -1382,8 +1382,8 @@ export async function pushUnsyncedData(db: Database.Database) {
       const pendingDeletes: any[] = db.prepare("SELECT id, record_id FROM pending_deleted_records WHERE table_name = 'suppliers'").all();
       for (const del of pendingDeletes) {
         try {
-          await pool.query('DELETE FROM novafreshmart_suppliers WHERE id = ?', [del.record_id]);
-          await pool.query('INSERT INTO novafreshmart_deleted_records (table_name, record_id) VALUES (?, ?)', ['suppliers', del.record_id]).catch(() => {});
+          await pool.query('DELETE FROM nntproducts_suppliers WHERE id = ?', [del.record_id]);
+          await pool.query('INSERT INTO nntproducts_deleted_records (table_name, record_id) VALUES (?, ?)', ['suppliers', del.record_id]).catch(() => {});
           db.prepare('DELETE FROM pending_deleted_records WHERE id = ?').run(del.id);
         } catch (_) {}
       }
@@ -1399,7 +1399,7 @@ export async function pushUnsyncedData(db: Database.Database) {
       if (isPendingDelete) continue;
 
       await pool.query(`
-        INSERT INTO novafreshmart_suppliers (
+        INSERT INTO nntproducts_suppliers (
           id, name, contact_person, phone, email, address, opening_balance, current_balance
         ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
         ON DUPLICATE KEY UPDATE
@@ -1432,7 +1432,7 @@ export async function pushUnsyncedData(db: Database.Database) {
     for (const po of localPOs) {
       const poRemoteId = po.remote_id || `PO-${po.id}`;
       await pool.query(`
-        INSERT INTO novafreshmart_purchase_orders (
+        INSERT INTO nntproducts_purchase_orders (
           id, supplier_id, status, total_amount, expected_delivery_date, created_by, approved_by, supplier_invoice_no, created_at
         ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
         ON DUPLICATE KEY UPDATE
@@ -1453,10 +1453,10 @@ export async function pushUnsyncedData(db: Database.Database) {
       ]);
 
       const poItems: any[] = db.prepare('SELECT * FROM purchase_order_items WHERE po_id = ?').all(po.id);
-      await pool.query('DELETE FROM novafreshmart_purchase_order_items WHERE po_id = ?', [poRemoteId]);
+      await pool.query('DELETE FROM nntproducts_purchase_order_items WHERE po_id = ?', [poRemoteId]);
       for (const item of poItems) {
         await pool.query(`
-          INSERT INTO novafreshmart_purchase_order_items (po_id, product_id, qty_ordered, unit_cost)
+          INSERT INTO nntproducts_purchase_order_items (po_id, product_id, qty_ordered, unit_cost)
           VALUES (?, ?, ?, ?)
         `, [poRemoteId, String(item.product_id), Number(item.qty_ordered || 0), Number(item.unit_cost || 0)]);
       }
@@ -1475,7 +1475,7 @@ export async function pushUnsyncedData(db: Database.Database) {
       const grnRemoteId = grn.remote_id || `GRN-${grn.id}`;
       try {
         await pool.query(`
-          INSERT INTO novafreshmart_grn (
+          INSERT INTO nntproducts_grn (
             id, po_id, supplier_id, total_cost, received_at, status, approved_by, supplier_invoice_no, received_by, items_json
           ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
           ON DUPLICATE KEY UPDATE
@@ -1499,10 +1499,10 @@ export async function pushUnsyncedData(db: Database.Database) {
         ]);
 
         const grnItems: any[] = db.prepare('SELECT * FROM grn_items WHERE grn_id = ?').all(grn.id);
-        await pool.query('DELETE FROM novafreshmart_grn_items WHERE grn_id = ?', [grnRemoteId]);
+        await pool.query('DELETE FROM nntproducts_grn_items WHERE grn_id = ?', [grnRemoteId]);
         for (const gi of grnItems) {
           await pool.query(`
-            INSERT INTO novafreshmart_grn_items (grn_id, product_id, variant_id, qty_received, free_qty, unit_cost, effective_cost, new_sale_price, new_wholesale_price)
+            INSERT INTO nntproducts_grn_items (grn_id, product_id, variant_id, qty_received, free_qty, unit_cost, effective_cost, new_sale_price, new_wholesale_price)
             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
           `, [
             grnRemoteId,
@@ -1528,7 +1528,7 @@ export async function pushUnsyncedData(db: Database.Database) {
     // Bump catalog_last_updated after GRN push so other terminals pull fresh stock
     if (localGrns.length > 0) {
       try {
-        await pool.query("INSERT INTO novafreshmart_settings (key_name, value_text, updated_at) VALUES ('catalog_last_updated', NOW(), NOW()) ON DUPLICATE KEY UPDATE value_text = NOW(), updated_at = NOW()");
+        await pool.query("INSERT INTO nntproducts_settings (key_name, value_text, updated_at) VALUES ('catalog_last_updated', NOW(), NOW()) ON DUPLICATE KEY UPDATE value_text = NOW(), updated_at = NOW()");
       } catch (_) {}
     }
   } catch (err) {
@@ -1541,7 +1541,7 @@ export async function pushUnsyncedData(db: Database.Database) {
     for (const ca of localCreditAccts) {
       const caRemoteId = ca.remote_id || `CRED-${ca.id}`;
       await pool.query(`
-        INSERT INTO novafreshmart_credit_accounts (
+        INSERT INTO nntproducts_credit_accounts (
           id, customer_id, credit_limit, balance, status
         ) VALUES (?, ?, ?, ?, ?)
         ON DUPLICATE KEY UPDATE
@@ -1564,7 +1564,7 @@ export async function pushUnsyncedData(db: Database.Database) {
       const acct: any = db.prepare('SELECT remote_id FROM credit_accounts WHERE id = ?').get(ctx.account_id);
       const acctRemoteId = acct?.remote_id || `CRED-${ctx.account_id}`;
       await pool.query(`
-        INSERT INTO novafreshmart_credit_transactions (
+        INSERT INTO nntproducts_credit_transactions (
           id, account_id, type, amount, reference_id, notes, created_at
         ) VALUES (?, ?, ?, ?, ?, ?, ?)
         ON DUPLICATE KEY UPDATE
@@ -1597,7 +1597,7 @@ export async function pushUnsyncedData(db: Database.Database) {
 
     for (const ci of customItems) {
       const [existing]: any = await pool.query(
-        'SELECT id FROM novafreshmart_custom_bill_items WHERE invoice_id = ? AND item_name = ? AND branch_id = ? AND terminal_id = ? LIMIT 1',
+        'SELECT id FROM nntproducts_custom_bill_items WHERE invoice_id = ? AND item_name = ? AND branch_id = ? AND terminal_id = ? LIMIT 1',
         [ci.invoice_id ? String(ci.invoice_id) : '0', ci.item_name, ci.branch_id || branchId, ci.terminal_id || terminalId]
       );
 
@@ -1605,7 +1605,7 @@ export async function pushUnsyncedData(db: Database.Database) {
         db.prepare('UPDATE custom_bill_items SET synced = 1, remote_id = ? WHERE id = ?').run(existing[0].id, ci.id);
       } else {
         const [res]: any = await pool.query(`
-          INSERT INTO novafreshmart_custom_bill_items (
+          INSERT INTO nntproducts_custom_bill_items (
             invoice_id, branch_id, terminal_id, cashier, item_name, quantity, unit, unit_price, total_price, notes, created_at
           ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         `, [
@@ -1639,7 +1639,7 @@ export async function pushUnsyncedData(db: Database.Database) {
     for (const st of settingsRows) {
       if (LOCAL_ONLY_SETTINGS.has(st.key)) continue;
       await pool.query(`
-        INSERT INTO novafreshmart_settings (key_name, value_text, updated_at)
+        INSERT INTO nntproducts_settings (key_name, value_text, updated_at)
         VALUES (?, ?, NOW())
         ON DUPLICATE KEY UPDATE
           value_text = VALUES(value_text),
@@ -1662,7 +1662,7 @@ export async function pushUnsyncedData(db: Database.Database) {
       const prodIdStr = String(entry.product_id);
 
       const [res]: any = await pool.query(`
-        INSERT INTO novafreshmart_inventory_ledger 
+        INSERT INTO nntproducts_inventory_ledger 
           (product_id, transaction_type, reference_id, qty_change, balance_after, unit_cost, notes, created_by, created_at)
         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
       `, [
@@ -1695,7 +1695,7 @@ export async function pushUnsyncedData(db: Database.Database) {
       const payRemoteId = sp.remote_id || `SPAY-${terminalId}-${sp.id}`;
       const createdAtStr = sp.created_at ? String(sp.created_at).replace('T', ' ').slice(0, 19) : getSriLankaNowString();
       await pool.query(`
-        INSERT INTO novafreshmart_supplier_payments (
+        INSERT INTO nntproducts_supplier_payments (
           id, supplier_id, grn_id, method, amount, reference_no, cheque_date, notes, status, created_by, created_at, updated_at
         ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW())
         ON DUPLICATE KEY UPDATE
@@ -1733,7 +1733,7 @@ export async function pushUnsyncedData(db: Database.Database) {
       const batchRemoteId = b.remote_id || `BATCH-${b.product_id}-${b.id}`;
       const createdAtStr = b.created_at ? String(b.created_at).replace('T', ' ').slice(0, 19) : getSriLankaNowString();
       await pool.query(`
-        INSERT INTO novafreshmart_product_batches (
+        INSERT INTO nntproducts_product_batches (
           id, product_id, variant_id, batch_no, mfg_date, expiry_date, stock, cost_price, price, wholesale_price, supplier_id, grn_id, created_at, updated_at
         ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW())
         ON DUPLICATE KEY UPDATE
@@ -1785,7 +1785,7 @@ export async function pullLatestData(db: Database.Database) {
     } catch (_) {}
 
     const [deletedRows]: any = await pool.query(
-      'SELECT id, table_name, record_id FROM novafreshmart_deleted_records WHERE id > ? ORDER BY id ASC LIMIT 500',
+      'SELECT id, table_name, record_id FROM nntproducts_deleted_records WHERE id > ? ORDER BY id ASC LIMIT 500',
       [lastProcessedDelId]
     );
 
@@ -1799,7 +1799,7 @@ export async function pullLatestData(db: Database.Database) {
       if (prodRecordIds.length > 0) {
         try {
           const [activeRows]: any = await pool.query(
-            `SELECT id FROM novafreshmart_products WHERE id IN (?) AND is_active = 1`,
+            `SELECT id FROM nntproducts_products WHERE id IN (?) AND is_active = 1`,
             [prodRecordIds]
           );
           if (Array.isArray(activeRows)) {
@@ -1914,7 +1914,7 @@ export async function pullLatestData(db: Database.Database) {
 
   // 1. Pull branches
   try {
-    const [remoteBranches]: any = await pool.query('SELECT * FROM novafreshmart_branches WHERE is_active = 1');
+    const [remoteBranches]: any = await pool.query('SELECT * FROM nntproducts_branches WHERE is_active = 1');
     if (Array.isArray(remoteBranches)) {
       const insertBranch = db.prepare(`
         INSERT OR REPLACE INTO branches (id, name, code, address, phone, is_active, updated_at)
@@ -1932,7 +1932,7 @@ export async function pullLatestData(db: Database.Database) {
 
   // 2. Pull terminals
   try {
-    const [remoteTerms]: any = await pool.query('SELECT *, TIMESTAMPDIFF(SECOND, last_active_at, NOW()) as last_seen_sec FROM novafreshmart_terminals WHERE (is_active = 1 OR is_active IS NULL)');
+    const [remoteTerms]: any = await pool.query('SELECT *, TIMESTAMPDIFF(SECOND, last_active_at, NOW()) as last_seen_sec FROM nntproducts_terminals WHERE (is_active = 1 OR is_active IS NULL)');
     if (Array.isArray(remoteTerms)) {
       let deletedTermIds = new Set<string>();
       try {
@@ -1965,7 +1965,7 @@ export async function pullLatestData(db: Database.Database) {
 
   // 2b. Pull categories from remote MariaDB first so product FKs and names are always resolved
   try {
-    const [remoteCats]: any = await pool.query('SELECT * FROM novafreshmart_categories');
+    const [remoteCats]: any = await pool.query('SELECT * FROM nntproducts_categories');
     if (Array.isArray(remoteCats) && remoteCats.length > 0) {
       db.transaction(() => {
         for (const cat of remoteCats) {
@@ -1986,7 +1986,7 @@ export async function pullLatestData(db: Database.Database) {
 
   // 2c. Pull brands from remote MariaDB
   try {
-    const [remoteBrands]: any = await pool.query('SELECT * FROM novafreshmart_brands');
+    const [remoteBrands]: any = await pool.query('SELECT * FROM nntproducts_brands');
     if (Array.isArray(remoteBrands) && remoteBrands.length > 0) {
       db.transaction(() => {
         for (const b of remoteBrands) {
@@ -2007,7 +2007,7 @@ export async function pullLatestData(db: Database.Database) {
   // 3. Pull all active products so all devices have full catalog (oldest updated_at first so newest edits win on duplicates)
   try {
     const [remoteProds]: any = await pool.query(`
-      SELECT * FROM novafreshmart_products 
+      SELECT * FROM nntproducts_products 
       WHERE is_active = 1
       ORDER BY updated_at ASC, CAST(id AS UNSIGNED) ASC
     `);
@@ -2210,7 +2210,7 @@ export async function pullLatestData(db: Database.Database) {
     }
 
     // Also wipe inactive/deleted products locally
-    const [deletedProds]: any = await pool.query('SELECT id FROM novafreshmart_products WHERE is_active = 0');
+    const [deletedProds]: any = await pool.query('SELECT id FROM nntproducts_products WHERE is_active = 0');
     if (Array.isArray(deletedProds) && deletedProds.length > 0) {
       db.transaction(() => {
         for (const dp of deletedProds) {
@@ -2249,7 +2249,7 @@ export async function pullLatestData(db: Database.Database) {
   // 4. Pull all employees from remote MariaDB across all branches
   try {
     const [remoteEmps]: any = await pool.query(`
-      SELECT * FROM novafreshmart_employees 
+      SELECT * FROM nntproducts_employees 
       WHERE is_active = 1
     `);
 
@@ -2315,7 +2315,7 @@ export async function pullLatestData(db: Database.Database) {
 
     // Also remove inactive employees from local users table
     try {
-      const [inactiveEmps]: any = await pool.query('SELECT username FROM novafreshmart_employees WHERE is_active = 0');
+      const [inactiveEmps]: any = await pool.query('SELECT username FROM nntproducts_employees WHERE is_active = 0');
       if (Array.isArray(inactiveEmps) && inactiveEmps.length > 0) {
         db.transaction(() => {
           for (const ie of inactiveEmps) {
@@ -2333,7 +2333,7 @@ export async function pullLatestData(db: Database.Database) {
   // 5. Pull latest shifts across all terminals into local SQLite sessions
   try {
     const [remoteShifts]: any = await pool.query(`
-      SELECT * FROM novafreshmart_terminal_shifts
+      SELECT * FROM nntproducts_terminal_shifts
       ORDER BY opened_at DESC LIMIT 50
     `);
     if (Array.isArray(remoteShifts) && remoteShifts.length > 0) {
@@ -2456,7 +2456,7 @@ export async function pullLatestData(db: Database.Database) {
     // 5b. Pull latest session transactions (cash movements) across all terminals
     try {
       const [remoteTxs]: any = await pool.query(`
-        SELECT * FROM novafreshmart_session_transactions
+        SELECT * FROM nntproducts_session_transactions
         ORDER BY created_at DESC LIMIT 300
       `);
       if (Array.isArray(remoteTxs) && remoteTxs.length > 0) {
@@ -2497,7 +2497,7 @@ export async function pullLatestData(db: Database.Database) {
   // 6. Pull latest sales / invoices across all terminals into local SQLite invoices
   try {
     const [remoteSales]: any = await pool.query(`
-      SELECT * FROM novafreshmart_sales
+      SELECT * FROM nntproducts_sales
       ORDER BY created_at DESC LIMIT 500
     `);
     if (Array.isArray(remoteSales) && remoteSales.length > 0) {
@@ -2512,7 +2512,7 @@ export async function pullLatestData(db: Database.Database) {
           const placeholders = chunk.map(() => '?').join(',');
           try {
             const [rows]: any = await pool.query(
-              `SELECT sale_id, product_id, name, price, quantity, discount, subtotal, unit FROM novafreshmart_sale_items WHERE sale_id IN (${placeholders})`,
+              `SELECT sale_id, product_id, name, price, quantity, discount, subtotal, unit FROM nntproducts_sale_items WHERE sale_id IN (${placeholders})`,
               chunk
             );
             if (Array.isArray(rows)) {
@@ -2654,12 +2654,12 @@ export async function pullLatestData(db: Database.Database) {
   // 7. Pull active promotions and promotion items from remote MariaDB
   try {
     const [remotePromos]: any = await pool.query(`
-      SELECT * FROM novafreshmart_promotions 
+      SELECT * FROM nntproducts_promotions 
       WHERE (branch_id = ? OR branch_id = 'ALL' OR branch_id = 'BR-MAIN' OR ? = 'ALL' OR ? IS NULL)
     `, [branchId, branchId, branchId]);
 
     if (Array.isArray(remotePromos)) {
-      const [remotePromoItems]: any = await pool.query('SELECT * FROM novafreshmart_promotion_items');
+      const [remotePromoItems]: any = await pool.query('SELECT * FROM nntproducts_promotion_items');
       const itemsByPromo = new Map<string, any[]>();
       if (Array.isArray(remotePromoItems)) {
         for (const item of remotePromoItems) {
@@ -2763,7 +2763,7 @@ export async function pullLatestData(db: Database.Database) {
 
   // 8. Pull customers from remote MariaDB
   try {
-    const [remoteCusts]: any = await pool.query('SELECT * FROM novafreshmart_customers');
+    const [remoteCusts]: any = await pool.query('SELECT * FROM nntproducts_customers');
     if (Array.isArray(remoteCusts) && remoteCusts.length > 0) {
       const upsertCust = db.prepare(`
         INSERT INTO customers (id, name, phone, points, credit_balance, barcode, created_at, synced)
@@ -2798,12 +2798,12 @@ export async function pullLatestData(db: Database.Database) {
   // 9. Pull vouchers & voucher restrictions from remote MariaDB
   try {
     const [remoteVouchers]: any = await pool.query(`
-      SELECT * FROM novafreshmart_vouchers 
+      SELECT * FROM nntproducts_vouchers 
       WHERE (branch_id = ? OR branch_id = 'ALL' OR branch_id IS NULL OR branch_id = '')
     `, [branchId]);
 
     if (Array.isArray(remoteVouchers)) {
-      const [remoteRestrictions]: any = await pool.query('SELECT * FROM novafreshmart_voucher_restrictions');
+      const [remoteRestrictions]: any = await pool.query('SELECT * FROM nntproducts_voucher_restrictions');
       const restrByVoucher = new Map<string, any[]>();
       if (Array.isArray(remoteRestrictions)) {
         for (const r of remoteRestrictions) {
@@ -2880,7 +2880,7 @@ export async function pullLatestData(db: Database.Database) {
 
   // 10. Pull categories from remote MariaDB
   try {
-    const [remoteCats]: any = await pool.query('SELECT * FROM novafreshmart_categories');
+    const [remoteCats]: any = await pool.query('SELECT * FROM nntproducts_categories');
     if (Array.isArray(remoteCats) && remoteCats.length > 0) {
       db.transaction(() => {
         for (const cat of remoteCats) {
@@ -2902,7 +2902,7 @@ export async function pullLatestData(db: Database.Database) {
   // 10b. Pull expenses from remote MariaDB
   try {
     const [remoteExpenses]: any = await pool.query(`
-      SELECT * FROM novafreshmart_expenses 
+      SELECT * FROM nntproducts_expenses 
       WHERE (branch_id = ? OR branch_id = 'ALL' OR branch_id IS NULL OR branch_id = '')
       ORDER BY date DESC LIMIT 200
     `, [branchId]);
@@ -2944,7 +2944,7 @@ export async function pullLatestData(db: Database.Database) {
 
   // 11. Pull suppliers from remote MariaDB
   try {
-    const [remoteSuppliers]: any = await pool.query('SELECT * FROM novafreshmart_suppliers');
+    const [remoteSuppliers]: any = await pool.query('SELECT * FROM nntproducts_suppliers');
     if (Array.isArray(remoteSuppliers) && remoteSuppliers.length > 0) {
       const pendingSupDeletes = new Set<string>();
       try {
@@ -2995,7 +2995,7 @@ export async function pullLatestData(db: Database.Database) {
 
   // 12. Pull store settings from remote MariaDB
   try {
-    const [remoteSettings]: any = await pool.query('SELECT * FROM novafreshmart_settings');
+    const [remoteSettings]: any = await pool.query('SELECT * FROM nntproducts_settings');
     if (Array.isArray(remoteSettings) && remoteSettings.length > 0) {
       const upsertSetting = db.prepare(`
         INSERT INTO settings (key, value)
@@ -3021,7 +3021,7 @@ export async function pullLatestData(db: Database.Database) {
   // 13. Pull custom bill items from remote MariaDB
   try {
     const [remoteCustomItems]: any = await pool.query(`
-      SELECT * FROM novafreshmart_custom_bill_items 
+      SELECT * FROM nntproducts_custom_bill_items 
       ORDER BY id DESC LIMIT 100
     `);
     if (Array.isArray(remoteCustomItems) && remoteCustomItems.length > 0) {
@@ -3072,7 +3072,7 @@ export async function pullLatestData(db: Database.Database) {
 
   // 14. Pull Purchase Orders & items from remote MariaDB
   try {
-    const [remotePOs]: any = await pool.query('SELECT * FROM novafreshmart_purchase_orders ORDER BY created_at DESC LIMIT 50');
+    const [remotePOs]: any = await pool.query('SELECT * FROM nntproducts_purchase_orders ORDER BY created_at DESC LIMIT 50');
     if (Array.isArray(remotePOs) && remotePOs.length > 0) {
       const upsertPO = db.prepare(`
         INSERT INTO purchase_orders (id, supplier_id, status, total_amount, total_cost, expected_delivery_date, created_by, approved_by, supplier_invoice_no, created_at, synced, remote_id)
@@ -3088,7 +3088,7 @@ export async function pullLatestData(db: Database.Database) {
           synced = 1,
           remote_id = excluded.remote_id
       `);
-      const [remotePOItems]: any = await pool.query('SELECT * FROM novafreshmart_purchase_order_items');
+      const [remotePOItems]: any = await pool.query('SELECT * FROM nntproducts_purchase_order_items');
       const poItemsByPo = new Map<string, any[]>();
       if (Array.isArray(remotePOItems)) {
         for (const pi of remotePOItems) {
@@ -3136,7 +3136,7 @@ export async function pullLatestData(db: Database.Database) {
 
   // 15. Pull GRNs & items (Purchase Bills) from remote MariaDB
   try {
-    const [remoteGRNs]: any = await pool.query('SELECT * FROM novafreshmart_grn ORDER BY received_at DESC LIMIT 50');
+    const [remoteGRNs]: any = await pool.query('SELECT * FROM nntproducts_grn ORDER BY received_at DESC LIMIT 50');
     if (Array.isArray(remoteGRNs) && remoteGRNs.length > 0) {
       const upsertGRN = db.prepare(`
         INSERT INTO grn (id, po_id, total_cost, supplier_id, received_at, status, approved_by, supplier_invoice_no, received_by, items_json, synced, remote_id)
@@ -3151,7 +3151,7 @@ export async function pullLatestData(db: Database.Database) {
           synced = 1,
           remote_id = excluded.remote_id
       `);
-      const [remoteGRNItems]: any = await pool.query('SELECT * FROM novafreshmart_grn_items');
+      const [remoteGRNItems]: any = await pool.query('SELECT * FROM nntproducts_grn_items');
       const grnItemsMap = new Map<string, any[]>();
       if (Array.isArray(remoteGRNItems)) {
         for (const gi of remoteGRNItems) {
@@ -3211,7 +3211,7 @@ export async function pullLatestData(db: Database.Database) {
 
   // 16. Pull Customer Credit Accounts & Transactions from remote MariaDB
   try {
-    const [remoteCreditAccts]: any = await pool.query('SELECT * FROM novafreshmart_credit_accounts');
+    const [remoteCreditAccts]: any = await pool.query('SELECT * FROM nntproducts_credit_accounts');
     if (Array.isArray(remoteCreditAccts) && remoteCreditAccts.length > 0) {
       const upsertCA = db.prepare(`
         INSERT INTO credit_accounts (id, customer_id, credit_limit, balance, status, synced, remote_id)
@@ -3241,7 +3241,7 @@ export async function pullLatestData(db: Database.Database) {
       })();
     }
 
-    const [remoteCreditTx]: any = await pool.query('SELECT * FROM novafreshmart_credit_transactions ORDER BY created_at DESC LIMIT 100');
+    const [remoteCreditTx]: any = await pool.query('SELECT * FROM nntproducts_credit_transactions ORDER BY created_at DESC LIMIT 100');
     if (Array.isArray(remoteCreditTx) && remoteCreditTx.length > 0) {
       const findTx = db.prepare('SELECT id FROM credit_transactions WHERE remote_id = ? OR (account_id = ? AND type = ? AND amount = ? AND created_at = ?)');
       const insTx = db.prepare(`
@@ -3271,7 +3271,7 @@ export async function pullLatestData(db: Database.Database) {
   // 17. Pull Inventory Ledger from remote MariaDB
   try {
     const [remoteLedger]: any = await pool.query(`
-      SELECT * FROM novafreshmart_inventory_ledger 
+      SELECT * FROM nntproducts_inventory_ledger 
       ORDER BY id DESC 
       LIMIT 200
     `);
@@ -3328,7 +3328,7 @@ export async function pullLatestData(db: Database.Database) {
 
   // 18. Pull Supplier Payments from remote MariaDB
   try {
-    const [remoteSupPays]: any = await pool.query('SELECT * FROM novafreshmart_supplier_payments ORDER BY created_at DESC LIMIT 250');
+    const [remoteSupPays]: any = await pool.query('SELECT * FROM nntproducts_supplier_payments ORDER BY created_at DESC LIMIT 250');
     if (Array.isArray(remoteSupPays) && remoteSupPays.length > 0) {
       const findSupp = db.prepare('SELECT id FROM suppliers WHERE id = ? OR remote_id = ? LIMIT 1');
       const findPay = db.prepare('SELECT id, synced FROM supplier_payments WHERE remote_id = ? LIMIT 1');
@@ -3369,7 +3369,7 @@ export async function pullLatestData(db: Database.Database) {
 
   // 19. Pull Product Batches from remote MariaDB
   try {
-    const [remoteBatches]: any = await pool.query('SELECT * FROM novafreshmart_product_batches ORDER BY updated_at DESC LIMIT 1000');
+    const [remoteBatches]: any = await pool.query('SELECT * FROM nntproducts_product_batches ORDER BY updated_at DESC LIMIT 1000');
     if (Array.isArray(remoteBatches) && remoteBatches.length > 0) {
       const findProd = db.prepare('SELECT id FROM products WHERE id = ? OR remote_id = ? LIMIT 1');
       const findBatchByRemoteId = db.prepare('SELECT id, synced FROM product_batches WHERE remote_id = ? LIMIT 1');
@@ -3454,7 +3454,7 @@ export async function pullEmployeesOnly(db: Database.Database) {
   if (!isOnline) return;
   const pool = getRemotePool();
   try {
-    const [remoteEmps]: any = await pool.query('SELECT * FROM novafreshmart_employees WHERE is_active = 1');
+    const [remoteEmps]: any = await pool.query('SELECT * FROM nntproducts_employees WHERE is_active = 1');
     if (!Array.isArray(remoteEmps) || remoteEmps.length === 0) return;
     const ALL_ADMIN_PERMS = JSON.stringify(['POS', 'Inventory', 'GRN', 'Reports', 'Customers', 'Suppliers', 'Vouchers', 'Promotions', 'Expenses', 'Branches', 'Settings', 'Users', 'Refunds', 'Discounts', 'Delete Invoice', 'View Invoices', 'Edit Invoices', 'Custom Items', 'Backup Hub']);
     const upsertEmp = db.prepare(`
@@ -3482,7 +3482,7 @@ export async function pullEmployeesOnly(db: Database.Database) {
       }
     })();
     // Remove deactivated users
-    const [inactiveEmps]: any = await pool.query('SELECT username FROM novafreshmart_employees WHERE is_active = 0');
+    const [inactiveEmps]: any = await pool.query('SELECT username FROM nntproducts_employees WHERE is_active = 0');
     if (Array.isArray(inactiveEmps) && inactiveEmps.length > 0) {
       db.transaction(() => {
         for (const ie of inactiveEmps) {
@@ -3510,7 +3510,7 @@ function hashString(str: string): number {
 export async function processRemoteResetEvents(db: Database.Database) {
   try {
     const pool = getRemotePool();
-    const [events]: any = await pool.query('SELECT * FROM novafreshmart_reset_events ORDER BY id ASC');
+    const [events]: any = await pool.query('SELECT * FROM nntproducts_reset_events ORDER BY id ASC');
 
     if (!Array.isArray(events) || events.length === 0) return;
 
@@ -3636,16 +3636,16 @@ export async function runFullSync(db: Database.Database, forcePull: boolean = fa
         const pool = getRemotePool();
         const [rows]: any = await pool.query(`
           SELECT GREATEST(
-            COALESCE((SELECT MAX(updated_at) FROM novafreshmart_products), '1970-01-01'),
-            COALESCE((SELECT MAX(updated_at) FROM novafreshmart_categories), '1970-01-01'),
-            COALESCE((SELECT MAX(updated_at) FROM novafreshmart_brands), '1970-01-01'),
-            COALESCE((SELECT MAX(received_at) FROM novafreshmart_grn), '1970-01-01'),
-            COALESCE((SELECT MAX(updated_at) FROM novafreshmart_purchase_orders), '1970-01-01'),
-            COALESCE((SELECT MAX(deleted_at) FROM novafreshmart_deleted_records), '1970-01-01'),
-            COALESCE((SELECT MAX(created_at) FROM novafreshmart_inventory_ledger), '1970-01-01'),
-            COALESCE((SELECT MAX(updated_at) FROM novafreshmart_product_batches), '1970-01-01'),
-            COALESCE((SELECT MAX(updated_at) FROM novafreshmart_supplier_payments), '1970-01-01'),
-            COALESCE((SELECT GREATEST(COALESCE(value_text, '1970-01-01'), COALESCE(updated_at, '1970-01-01')) FROM novafreshmart_settings WHERE key_name = 'catalog_last_updated' LIMIT 1), '1970-01-01')
+            COALESCE((SELECT MAX(updated_at) FROM nntproducts_products), '1970-01-01'),
+            COALESCE((SELECT MAX(updated_at) FROM nntproducts_categories), '1970-01-01'),
+            COALESCE((SELECT MAX(updated_at) FROM nntproducts_brands), '1970-01-01'),
+            COALESCE((SELECT MAX(received_at) FROM nntproducts_grn), '1970-01-01'),
+            COALESCE((SELECT MAX(updated_at) FROM nntproducts_purchase_orders), '1970-01-01'),
+            COALESCE((SELECT MAX(deleted_at) FROM nntproducts_deleted_records), '1970-01-01'),
+            COALESCE((SELECT MAX(created_at) FROM nntproducts_inventory_ledger), '1970-01-01'),
+            COALESCE((SELECT MAX(updated_at) FROM nntproducts_product_batches), '1970-01-01'),
+            COALESCE((SELECT MAX(updated_at) FROM nntproducts_supplier_payments), '1970-01-01'),
+            COALESCE((SELECT GREATEST(COALESCE(value_text, '1970-01-01'), COALESCE(updated_at, '1970-01-01')) FROM nntproducts_settings WHERE key_name = 'catalog_last_updated' LIMIT 1), '1970-01-01')
           ) as latest_cat_ts
         `);
         if (rows[0]?.latest_cat_ts) {
@@ -3712,16 +3712,16 @@ export async function checkAndSyncCatalogLive(db: Database.Database, fromFullSyn
     // Fast lightweight check across products, categories, brands, GRN, POs, deleted records, ledger, and settings
     const [rows]: any = await pool.query(`
       SELECT GREATEST(
-        COALESCE((SELECT MAX(updated_at) FROM novafreshmart_products), '1970-01-01'),
-        COALESCE((SELECT MAX(updated_at) FROM novafreshmart_categories), '1970-01-01'),
-        COALESCE((SELECT MAX(updated_at) FROM novafreshmart_brands), '1970-01-01'),
-        COALESCE((SELECT MAX(received_at) FROM novafreshmart_grn), '1970-01-01'),
-        COALESCE((SELECT MAX(updated_at) FROM novafreshmart_purchase_orders), '1970-01-01'),
-        COALESCE((SELECT MAX(deleted_at) FROM novafreshmart_deleted_records), '1970-01-01'),
-        COALESCE((SELECT MAX(created_at) FROM novafreshmart_inventory_ledger), '1970-01-01'),
-        COALESCE((SELECT MAX(updated_at) FROM novafreshmart_product_batches), '1970-01-01'),
-        COALESCE((SELECT MAX(updated_at) FROM novafreshmart_supplier_payments), '1970-01-01'),
-        COALESCE((SELECT GREATEST(COALESCE(value_text, '1970-01-01'), COALESCE(updated_at, '1970-01-01')) FROM novafreshmart_settings WHERE key_name = 'catalog_last_updated' LIMIT 1), '1970-01-01')
+        COALESCE((SELECT MAX(updated_at) FROM nntproducts_products), '1970-01-01'),
+        COALESCE((SELECT MAX(updated_at) FROM nntproducts_categories), '1970-01-01'),
+        COALESCE((SELECT MAX(updated_at) FROM nntproducts_brands), '1970-01-01'),
+        COALESCE((SELECT MAX(received_at) FROM nntproducts_grn), '1970-01-01'),
+        COALESCE((SELECT MAX(updated_at) FROM nntproducts_purchase_orders), '1970-01-01'),
+        COALESCE((SELECT MAX(deleted_at) FROM nntproducts_deleted_records), '1970-01-01'),
+        COALESCE((SELECT MAX(created_at) FROM nntproducts_inventory_ledger), '1970-01-01'),
+        COALESCE((SELECT MAX(updated_at) FROM nntproducts_product_batches), '1970-01-01'),
+        COALESCE((SELECT MAX(updated_at) FROM nntproducts_supplier_payments), '1970-01-01'),
+        COALESCE((SELECT GREATEST(COALESCE(value_text, '1970-01-01'), COALESCE(updated_at, '1970-01-01')) FROM nntproducts_settings WHERE key_name = 'catalog_last_updated' LIMIT 1), '1970-01-01')
       ) as latest_cat_ts
     `);
 
@@ -3795,7 +3795,7 @@ export async function createBranch(db: Database.Database, branch: { id?: string;
     try {
       const pool = getRemotePool();
       await pool.query(`
-        INSERT INTO novafreshmart_branches (id, name, code, address, phone, is_active)
+        INSERT INTO nntproducts_branches (id, name, code, address, phone, is_active)
         VALUES (?, ?, ?, ?, ?, 1)
         ON DUPLICATE KEY UPDATE name=VALUES(name), code=VALUES(code), address=VALUES(address), phone=VALUES(phone)
       `, [branchId, branch.name, branch.code || '', branch.address || '', branch.phone || '']);
@@ -3819,7 +3819,7 @@ export async function createTerminal(db: Database.Database, term: { id?: string;
     try {
       const pool = getRemotePool();
       await pool.query(`
-        INSERT INTO novafreshmart_terminals (id, branch_id, name, status, last_active_at)
+        INSERT INTO nntproducts_terminals (id, branch_id, name, status, last_active_at)
         VALUES (?, ?, ?, 'online', CURRENT_TIMESTAMP)
         ON DUPLICATE KEY UPDATE name=VALUES(name), branch_id=VALUES(branch_id)
       `, [termId, term.branch_id, term.name]);
@@ -3841,9 +3841,9 @@ export async function deleteTerminal(db: Database.Database, terminalId: string) 
   if (isOnline) {
     try {
       const pool = getRemotePool();
-      await pool.query('UPDATE novafreshmart_terminals SET is_active = 0 WHERE id = ?', [terminalId]);
-      await pool.query('DELETE FROM novafreshmart_terminals WHERE id = ?', [terminalId]);
-      await pool.query('INSERT INTO novafreshmart_deleted_records (table_name, record_id) VALUES (?, ?)', ['terminals', terminalId]);
+      await pool.query('UPDATE nntproducts_terminals SET is_active = 0 WHERE id = ?', [terminalId]);
+      await pool.query('DELETE FROM nntproducts_terminals WHERE id = ?', [terminalId]);
+      await pool.query('INSERT INTO nntproducts_deleted_records (table_name, record_id) VALUES (?, ?)', ['terminals', terminalId]);
     } catch (e) {
       console.warn('Could not sync terminal deletion to remote:', e);
     }
@@ -3859,7 +3859,7 @@ export async function updateTerminal(db: Database.Database, term: { id: string; 
   if (isOnline) {
     try {
       const pool = getRemotePool();
-      await pool.query('UPDATE novafreshmart_terminals SET branch_id = ?, name = ? WHERE id = ?', [term.branch_id, term.name, term.id]);
+      await pool.query('UPDATE nntproducts_terminals SET branch_id = ?, name = ? WHERE id = ?', [term.branch_id, term.name, term.id]);
     } catch (e) {
       console.warn('Could not sync terminal update to remote:', e);
     }
@@ -3875,7 +3875,7 @@ export async function logTerminalActivity(db: Database.Database, data: { action_
     try {
       const pool = getRemotePool();
       await pool.query(`
-        INSERT INTO novafreshmart_terminal_logs (branch_id, terminal_id, username, action_type, details, created_at)
+        INSERT INTO nntproducts_terminal_logs (branch_id, terminal_id, username, action_type, details, created_at)
         VALUES (?, ?, ?, ?, ?, ?)
       `, [
         data.branchId || config.current_branch_id || 'BR-MAIN',
@@ -3891,8 +3891,8 @@ export async function logTerminalActivity(db: Database.Database, data: { action_
   }
 }
 
-// Recover recent terminal shifts from novafreshmart_sales when a POS has synced invoices (with shift_id)
-// before pushing novafreshmart_terminal_shifts, so Backoffice always shows real open/past shifts.
+// Recover recent terminal shifts from nntproducts_sales when a POS has synced invoices (with shift_id)
+// before pushing nntproducts_terminal_shifts, so Backoffice always shows real open/past shifts.
 export async function recoverMissingShiftsFromSales(
   pool: any,
   existingShifts: any[],
@@ -3924,9 +3924,9 @@ export async function recoverMissingShiftsFromSales(
           WHEN UPPER(s.payment_method) NOT IN ('CASH', 'CARD') AND UPPER(s.payment_method) NOT LIKE 'SPLIT%' AND COALESCE(s.cash_paid, 0) = 0 AND COALESCE(s.card_paid, 0) = 0 THEN s.total
           ELSE COALESCE(s.other_paid, 0)
         END), 0) as other_sales
-      FROM novafreshmart_sales s
-      LEFT JOIN novafreshmart_branches b ON s.branch_id = b.id
-      LEFT JOIN novafreshmart_terminals t ON s.terminal_id = t.id
+      FROM nntproducts_sales s
+      LEFT JOIN nntproducts_branches b ON s.branch_id = b.id
+      LEFT JOIN nntproducts_terminals t ON s.terminal_id = t.id
       WHERE s.shift_id IS NOT NULL AND TRIM(s.shift_id) != ''
         AND s.created_at >= DATE_SUB(NOW(), INTERVAL 14 DAY)
     `;
@@ -3951,7 +3951,7 @@ export async function recoverMissingShiftsFromSales(
     let fullRealShifts: any[] = [];
     try {
       const [allReal]: any = await pool.query(
-        'SELECT id, terminal_id, opened_at FROM novafreshmart_terminal_shifts WHERE opened_at >= DATE_SUB(NOW(), INTERVAL 30 DAY)'
+        'SELECT id, terminal_id, opened_at FROM nntproducts_terminal_shifts WHERE opened_at >= DATE_SUB(NOW(), INTERVAL 30 DAY)'
       );
       if (Array.isArray(allReal)) fullRealShifts = allReal;
     } catch (_) {}
@@ -4040,12 +4040,12 @@ export async function getBackofficeOverview(db: Database.Database) {
   if (isOnline) {
     const pool = getRemotePool();
     try {
-      const [branches]: any = await pool.query('SELECT * FROM novafreshmart_branches WHERE is_active = 1 ORDER BY name ASC');
+      const [branches]: any = await pool.query('SELECT * FROM nntproducts_branches WHERE is_active = 1 ORDER BY name ASC');
       const [rawTerminals]: any = await pool.query(`
         SELECT t.*, b.name as branch_name,
                TIMESTAMPDIFF(SECOND, t.last_active_at, NOW()) as last_seen_sec
-        FROM novafreshmart_terminals t
-        LEFT JOIN novafreshmart_branches b ON t.branch_id = b.id
+        FROM nntproducts_terminals t
+        LEFT JOIN nntproducts_branches b ON t.branch_id = b.id
         WHERE (t.is_active = 1 OR t.is_active IS NULL)
         ORDER BY t.name ASC
       `);
@@ -4060,9 +4060,9 @@ export async function getBackofficeOverview(db: Database.Database) {
       const terminals = Array.isArray(rawTerminals) ? rawTerminals.filter((t: any) => !deletedTermIds.has(String(t.id))) : [];
       const [rawShifts]: any = await pool.query(`
         SELECT s.*, b.name as branch_name, t.name as terminal_name
-        FROM novafreshmart_terminal_shifts s
-        LEFT JOIN novafreshmart_branches b ON s.branch_id = b.id
-        LEFT JOIN novafreshmart_terminals t ON s.terminal_id = t.id
+        FROM nntproducts_terminal_shifts s
+        LEFT JOIN nntproducts_branches b ON s.branch_id = b.id
+        LEFT JOIN nntproducts_terminals t ON s.terminal_id = t.id
         ORDER BY s.opened_at DESC LIMIT 50
       `);
       const shifts: any[] = Array.isArray(rawShifts) ? [...rawShifts] : [];
@@ -4079,7 +4079,7 @@ export async function getBackofficeOverview(db: Database.Database) {
           SUM(total) as gross_revenue,
           COALESCE(SUM(CASE WHEN UPPER(payment_method) = 'CASH' AND COALESCE(card_paid, 0) = 0 AND COALESCE(other_paid, 0) = 0 THEN total WHEN cash_paid != 0 THEN CASE WHEN (COALESCE(cash_paid, 0) + COALESCE(card_paid, 0) + COALESCE(other_paid, 0)) > (total + 0.01) THEN (cash_paid - COALESCE(change_returned, 0)) ELSE cash_paid END ELSE 0 END), 0) as total_cash,
           COALESCE(SUM(CASE WHEN UPPER(payment_method) = 'CARD' AND COALESCE(cash_paid, 0) = 0 AND COALESCE(other_paid, 0) = 0 THEN total ELSE COALESCE(card_paid, 0) END), 0) as total_card
-        FROM novafreshmart_sales
+        FROM nntproducts_sales
         WHERE DATE(created_at) = ?
         GROUP BY branch_id
       `, [todaySLDate]);
@@ -4093,14 +4093,14 @@ export async function getBackofficeOverview(db: Database.Database) {
             SUM(total) as gross_revenue,
             COALESCE(SUM(CASE WHEN UPPER(payment_method) = 'CASH' AND COALESCE(card_paid, 0) = 0 AND COALESCE(other_paid, 0) = 0 THEN total WHEN cash_paid != 0 THEN CASE WHEN (COALESCE(cash_paid, 0) + COALESCE(card_paid, 0) + COALESCE(other_paid, 0)) > (total + 0.01) THEN (cash_paid - COALESCE(change_returned, 0)) ELSE cash_paid END ELSE 0 END), 0) as total_cash,
             COALESCE(SUM(CASE WHEN UPPER(payment_method) = 'CARD' AND COALESCE(cash_paid, 0) = 0 AND COALESCE(other_paid, 0) = 0 THEN total ELSE COALESCE(card_paid, 0) END), 0) as total_card
-          FROM novafreshmart_sales
+          FROM nntproducts_sales
           WHERE DATE(created_at) = ?
           GROUP BY branch_id, terminal_id
         `, [todaySLDate]);
         terminalSales = tSales || [];
       } catch (_) {}
       const [recentLogs]: any = await pool.query(`
-        SELECT * FROM novafreshmart_terminal_logs
+        SELECT * FROM nntproducts_terminal_logs
         ORDER BY created_at DESC LIMIT 30
       `);
 
@@ -4132,7 +4132,7 @@ export async function getBackofficeOverview(db: Database.Database) {
             COALESCE(SUM(CASE WHEN UPPER(payment_method) = 'CASH' AND COALESCE(card_paid, 0) = 0 AND COALESCE(other_paid, 0) = 0 THEN total WHEN cash_paid != 0 THEN CASE WHEN (COALESCE(cash_paid, 0) + COALESCE(card_paid, 0) + COALESCE(other_paid, 0)) > (total + 0.01) THEN (cash_paid - COALESCE(change_returned, 0)) ELSE cash_paid END ELSE 0 END), 0) as shift_cash,
             COALESCE(SUM(CASE WHEN UPPER(payment_method) = 'CARD' AND COALESCE(cash_paid, 0) = 0 AND COALESCE(other_paid, 0) = 0 THEN total ELSE COALESCE(card_paid, 0) END), 0) as shift_card,
             COALESCE(SUM(CASE WHEN UPPER(payment_method) NOT IN ('CASH', 'CARD') AND UPPER(payment_method) NOT LIKE 'SPLIT%' AND COALESCE(cash_paid, 0) = 0 AND COALESCE(card_paid, 0) = 0 THEN total ELSE COALESCE(other_paid, 0) END), 0) as shift_other
-          FROM novafreshmart_sales
+          FROM nntproducts_sales
           GROUP BY shift_id, terminal_id
         `);
         const shiftSalesMap = new Map<string, { count: number; revenue: number; cash: number; card: number; other: number }>();
@@ -4160,7 +4160,7 @@ export async function getBackofficeOverview(db: Database.Database) {
             terminal_id,
             COALESCE(SUM(CASE WHEN UPPER(type) = 'CASH_IN' THEN amount ELSE 0 END), 0) as cash_in,
             COALESCE(SUM(CASE WHEN UPPER(type) IN ('CASH_OUT', 'EXPENSE') THEN amount ELSE 0 END), 0) as cash_out
-          FROM novafreshmart_session_transactions
+          FROM nntproducts_session_transactions
           GROUP BY shift_id, terminal_id
         `);
         const shiftTxMap = new Map<string, { cash_in: number; cash_out: number }>();
